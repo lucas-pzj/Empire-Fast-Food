@@ -453,11 +453,17 @@ const H = {
   import: () => { Q.unshift({e: '📥', cat: 'sys', title: 'Coller un code', text: `<p class="mut">La partie de l’emplacement ${SLOT} sera remplacée.</p><textarea class="code" data-k="code" rows="5" placeholder="Colle ton code ici"></textarea>`, choices: [{l: 'Importer', f: v => { const o = importCode(v.code || ''); if (!o) return '⚠️ Code invalide.'; S = o; save(); return '✅ Partie importée !'; }}, {l: 'Annuler'}]}); showModal(); }
 };
 function nextFreeSlot() { for (let n = 1; n <= NSLOT; n++) if (n !== SLOT && !readSlot(n)) return n; return SLOT; }
+// Mode diagnostic : ajoute ?debug=1 à l'adresse pour voir ce qui se passe à chaque appui
+const DEBUG = /[?&]debug=1/.test(location.search);
+function dbg(t) { if (!DEBUG) return; let d = document.getElementById('dbg'); if (!d) { d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#7f7;font:11px/1.3 monospace;padding:4px 6px;max-height:34vh;overflow:auto;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(d); } d.textContent = (t + '\n' + d.textContent).slice(0, 3000); }
+if (DEBUG) { window.addEventListener('error', e => dbg('ERREUR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); window.addEventListener('unhandledrejection', e => dbg('PROMESSE ' + (e.reason && e.reason.message || e.reason))); for (const ev of ['touchstart', 'pointerdown']) document.addEventListener(ev, e => dbg(ev + ' sur ' + (e.target.closest('[data-a]') ? e.target.closest('[data-a]').dataset.a : e.target.tagName)), true); }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const b0 = e.target.closest('[data-a]');
+  if (DEBUG) dbg('click ' + (b0 ? b0.dataset.a + ' ' + (b0.dataset.id || b0.dataset.t || b0.dataset.i || '') + (b0.disabled ? ' (désactivé)' : '') : e.target.tagName) + ' · Q=' + Q.length + ' · h=' + (S ? S.hours : '-') + ' · t=' + (S ? S.t : '-'));
+  const b = b0; if (!b || b.disabled) return;
   const f = H[b.dataset.a]; if (!f) return;
   e.preventDefault();
-  try { f(b.dataset, b); } catch (err) { console.error(err); toast('⚠️ Oups : ' + err.message); }
+  try { f(b.dataset, b); if (DEBUG) dbg('  → ok · Q=' + Q.length + ' · h=' + (S ? S.hours : '-') + ' · t=' + (S ? S.t : '-')); } catch (err) { console.error(err); dbg('  → ERREUR ' + err.message); toast('⚠️ Oups : ' + err.message); }
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); e.target.click(); }
