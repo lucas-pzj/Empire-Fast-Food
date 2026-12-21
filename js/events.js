@@ -33,10 +33,10 @@ const ok = (t, o) => t + fx(o || {});
 
 // ---------- Fenêtres système ----------
 function promoModal() {
-  const j = S.job, nx = RANKS[j.rank + 1];
-  return {e: '⬆️', cat: 'job', title: 'Promotion !', text: `Ton directeur te convoque dans son bureau. Il te propose le poste de <b>${nx.n}</b>, payé ${fmt(nx.s * S.eco.infl)} net par mois.`,
+  const j = S.job, nx = nextRank(j);
+  return {e: '⬆️', cat: 'job', title: 'Promotion !', text: `Ton directeur te convoque dans son bureau. Il te propose le poste de <b>${nx.n}</b>, payé ${fmt(nx.s * S.eco.infl * (ALLC[S.ctry || 'fr'].w || 1))} net par mois.`,
     choices: [
-      {l: 'J’accepte, let’s go', s: 'Salaire en hausse, plus de stress', f: () => { j.rank++; j.months = 0; j.raise = 0; S.xp.best = Math.max(S.xp.best, j.rank); fx({stress: 6, rep: 3, happy: 8});
+      {l: 'J’accepte, let’s go', s: 'Salaire en hausse, plus de stress', f: () => { j.rank = nx.l; j.months = 0; j.raise = 0; S.xp.best = Math.max(S.xp.best, j.rank); fx({stress: 6, rep: 3, happy: 8});
         ach('promo1'); if (j.rank >= 4) ach('manager'); if (j.rank >= 6) ach('directeur'); logm('⬆️ Promu ' + nx.n + ' chez ' + rr(j.ch)); return '🎉 Te voilà ' + nx.n + ' !'; }},
       {l: 'Non merci, pas maintenant', s: 'Le boss est un peu vexé', f: () => { j.rel = clamp(j.rel - 5); j.months = Math.max(0, j.months - 6); return 'Tu restes à ton poste.'; }}
     ]};
@@ -121,7 +121,7 @@ function yearModal(d) {
   const list = rankingList(S.ctry).slice(0, 6).map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><span>${i + 1}</span><b>${esc(r.n)}</b><em>${nb(r.u)} restos</em></div>`).join('');
   return {e: '🎆', cat: 'sys', title: 'Bilan ' + y, text: `<div class="plan"><div><span>Ta fortune</span><b>${fmt(netWorth())}</b></div><div><span>Sur l’année</span><b class="${d >= 0 ? 'good' : 'bad'}">${sfmt(d)}</b></div>` +
     (co && co.units.length ? `<div><span>Chiffre d’affaires</span><b>${fmt(ca)}</b></div><div><span>Bénéfice</span><b class="${pr >= 0 ? 'good' : 'bad'}">${sfmt(pr)}</b></div>` : '') +
-    (S.job ? `<div><span>Ton poste</span><b>${RANKS[S.job.rank].n}</b></div>` : '') + `</div><p class="mut">Le classement des enseignes en France :</p>${list}`,
+    (S.job ? `<div><span>Ton poste</span><b>${esc(rankName(S.job.ch, S.job.rank))}</b></div>` : '') + `</div><p class="mut">Le classement des enseignes en France :</p>${list}`,
     choices: [{l: 'Bonne année ' + S.y + ' !', f: () => null}]};
 }
 function rankingList(ct) {
@@ -194,8 +194,8 @@ const EVENTS = [
   {id: 'controle', w: 2, cd: 8, c: isEmp, m: () => ({e: '🕴️', cat: 'job', title: 'Le directeur régional débarque', text: 'Visite surprise du directeur régional. Tout le monde transpire, même la chambre froide.',
     choices: [{l: 'Tu fais du zèle', s: 'Selon ta perf', f: () => S.perf > 58 ? ok('Il a retenu ton prénom. Excellent signe.', {perf: 5, rel: 5, rep: 2}) : ok('Il a vu le comptoir collant derrière toi…', {perf: -3, rel: -4})},
       {l: 'Tu te planques en réserve', f: () => ok('Personne ne t’a vu. Ni en bien, ni en mal.', {happy: 1})}]})},
-  {id: 'debauche', w: 1.5, cd: 14, c: () => isEmp() && S.job.rank >= 1 && S.skill >= 18, m: () => { const k = pick(jobChainsOf(S.ctry || 'fr').filter(x => x !== S.job.ch && !S.rivals[x].dead)), up = S.skill >= RANKS[Math.min(10, S.job.rank + 1)].sk; const rk = up ? Math.min(10, S.job.rank + 1) : S.job.rank;
-    return {e: '📞', cat: 'job', title: 'On veut te débaucher', text: `${esc(rr(k))} t’appelle : poste de <b>${RANKS[rk].n}</b>, avec 10 % de plus que ton salaire actuel.`,
+  {id: 'debauche', w: 1.5, cd: 14, c: () => isEmp() && S.job.rank >= 1 && S.skill >= 18, m: () => { const k = pick(jobChainsOf(S.ctry || 'fr').filter(x => x !== S.job.ch && !S.rivals[x].dead)), up = S.skill >= RANKS[Math.min(10, S.job.rank + 1)].sk; const rk = snapRank(k, up ? Math.min(10, S.job.rank + 1) : S.job.rank);
+    return {e: '📞', cat: 'job', title: 'On veut te débaucher', text: `${esc(rr(k))} t’appelle : poste de <b>${esc(rankName(k, rk))}</b>, avec 10 % de plus que ton salaire actuel.`,
       choices: [{l: 'Tu signes chez eux', s: 'Nouvelle équipe', f: () => { startJob(k, rk); S.job.raise = 0.1; logm('🔁 Tu passes chez ' + rr(k)); return ok('Nouveau badge, nouvelle casquette.', {happy: 4}); }},
         {l: 'Tu t’en sers pour négocier', s: 'Augmentation ?', f: () => { if (chance(0.45 + S.perf / 250)) { S.job.raise = (S.job.raise || 0) + 0.06; return ok('Ton boss s’aligne : +6 % !', {rel: -2}); } return ok('Ton manager n’a pas aimé le chantage.', {rel: -6}); }},
         {l: 'Tu restes fidèle', f: () => ok('La loyauté, ça compte.', {rel: 4})}]}; }},

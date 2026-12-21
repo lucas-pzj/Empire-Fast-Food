@@ -155,7 +155,7 @@ function baseState(o) {
 function startJob(chain, rank) {
   const boss = mkPerson('boss', {comp: ri(35, 85)});
   const mates = [0, 1, 2].map(() => mkPerson('mate', {trait: pick(TRAITS).k, age: ri(17, 30)}).id);
-  S.job = {ch: chain, rank: rank || 0, months: 0, raise: 0, warn: 0, rel: 55, boss: boss.id, mates};
+  S.job = {ch: chain, rank: snapRank(chain, rank || 0), months: 0, raise: 0, warn: 0, rel: 55, boss: boss.id, mates};
   S.xp.best = Math.max(S.xp.best, rank || 0);
 }
 function newGame(o) {
@@ -213,7 +213,7 @@ function summary(o) {
   if (!o) return null;
   let nw = 0; const prev = S; try { S = o; nw = netWorth(); } catch (e) {} S = prev;
   const status = o.co && o.co.units.length ? (o.co.brand ? o.co.brand.name : RIVALS[o.co.units[0].br].n) + ' · ' + o.co.units.length + ' resto' + (o.co.units.length > 1 ? 's' : '') :
-    o.job ? RANKS[o.job.rank].n + ' chez ' + RIVALS[o.job.ch].n : 'Sans emploi';
+    o.job ? rankName(o.job.ch, o.job.rank, o.ctry) + ' chez ' + RIVALS[o.job.ch].n : 'Sans emploi';
   return {name: o.name + ' ' + o.sur, age: o.age, date: cap1(MOIS[o.m]) + ' ' + o.y, nw, status, savedAt: o.savedAt || 0, over: !!o.over, gen: o.gen || 1};
 }
 function localRead(n) { try { const t = localStorage.getItem(SKEY(n)); return t ? ensure(JSON.parse(t)) : null; } catch (e) { return null; } }

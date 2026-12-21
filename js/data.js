@@ -238,6 +238,43 @@ const chainsOf = k => Object.keys(RIVALS).filter(r => RIVALS[r].ctry === k);
 const jobChainsOf = k => k === 'fr' ? JOB_CHAINS : GLOBAL_CHAINS.concat(chainsOf(k));
 const frChainsOf = k => k === 'fr' ? chainsOf('fr') : GLOBAL_CHAINS.concat(chainsOf(k));
 
+
+// ---------- Intitulés de postes par enseigne ----------
+// Chaque échelle donne un nom aux 11 niveaux de RANKS (salaire, ancienneté, compétence). Les petites chaînes ont moins d'échelons.
+const LT = {
+  mcdo: ['Équipier','Équipier polyvalent','Formateur','Responsable de zone','Manager','Premier assistant','Directeur de restaurant','Consultant opérations','Directeur régional','Directeur des opérations','DG France'],
+  us:   ['Équipier','Équipier confirmé','Formateur','Shift leader','Manager','Assistant manager','Restaurant manager','District manager','Directeur régional','Directeur des opérations','Directeur général France'],
+  kfc:  ['Équipier','Équipier confirmé','Formateur','Shift supervisor','Manager','Assistant manager','Restaurant General Manager','Area coach','Directeur régional','Directeur des opérations','Directeur général France'],
+  subway: ['Sandwich artist','Sandwich artist confirmé','Formateur','Shift manager','Manager','Assistant manager','Store manager','Multi-unit manager','Development agent','Directeur des opérations','Directeur France'],
+  pizza: ['Pizzaiolo-livreur','Pizzaiolo confirmé','Formateur','Shift manager','Manager','Assistant manager','Store manager','Superviseur de secteur','Directeur régional','Directeur des opérations','Directeur général France'],
+  inde: ['Équipier','Équipier polyvalent','Formateur','Responsable de shift','Manager','Adjoint de direction','Directeur de restaurant','Responsable de secteur','Directeur régional','Directeur des opérations','Directeur général'],
+  bigf: ['Hamburgologue','Hamburgologue confirmé','Formateur','Responsable de shift','Manager','Adjoint de direction','Directeur de restaurant','Responsable de secteur','Directeur régional','Directeur des opérations','Directeur général'],
+  vente: ['Vendeur','Vendeur polyvalent','Formateur','Responsable de shift','Manager','Adjoint de direction','Responsable de boutique','Responsable de secteur','Directeur régional','Directeur des opérations','Directeur général'],
+  diner: ['Équipier','Serveur','Chef de rang','Chef d’équipe','Manager','Adjoint de direction','Directeur de restaurant','Responsable de secteur','Directeur régional','Directeur des opérations','Directeur général'],
+  en:   ['Crew member','Crew trainer','Shift leader','Shift manager','Assistant manager','Deputy manager','General manager','Area manager','Regional director','Operations director','Managing director'],
+  usa:  ['Crew member','Crew trainer','Shift leader','Shift manager','Assistant manager','Assistant general manager','General manager','District manager','Regional director','VP Operations','President'],
+  de:   ['Crew Member','Crew Trainer','Schichtführer','Schichtleiter','Assistant Manager','Stellv. Restaurantleiter','Restaurantleiter','Area Manager','Regionalleiter','Operations Director','Geschäftsführer'],
+  es:   ['Miembro del equipo','Formador','Encargado de turno','Encargado','Subgerente','Gerente adjunto','Gerente de restaurante','Supervisor de zona','Director regional','Director de operaciones','Director general'],
+  it:   ['Addetto','Addetto senior','Formatore','Capo turno','Vice direttore','Direttore aggiunto','Direttore di ristorante','Area manager','Direttore regionale','Direttore operativo','Amministratore delegato'],
+  jp:   ['Crew','Crew trainer','Crew leader','Shift manager','Assistant manager','Fuku-tenchō (sous-gérant)','Tenchō (gérant)','Area manager','Directeur régional','Directeur des opérations','Président']
+};
+const CHAIN_LT = {macdollar:'mcdo', burgerkong:'us', kwik:'us', fiftygars:'us', popeyes:'kfc', pft:'kfc', wingstop:'us', pizzahut:'kfc', carlsjr:'us', steaknshake:'us',
+  subwaille:'subway', bomino:'pizza', bigfernand:'bigf', pommedepain:'vente', briochedoree:'vente', hollys:'diner', memphis:'diner', ninkasi:'diner'};
+const CTRY_LT = {be:'inde', ch:'inde', ma:'inde', ae:'en', uk:'en', us:'usa', de:'de', es:'es', it:'it', jp:'jp'};
+// Échelle d'une enseigne : liste de {l: niveau RANKS, n: intitulé}, plus courte pour les petites chaînes
+function ladderOf(ch, ctry) {
+  const c = ctry || (typeof S !== 'undefined' && S && S.ctry) || 'fr', R = RIVALS[ch];
+  const key = c === 'fr' || (!GLOBAL_CHAINS.includes(ch) && R.ctry === 'fr') ? (CHAIN_LT[ch] || 'inde') : (CTRY_LT[c] || 'inde');
+  const t = LT[key].slice();
+  if (c !== 'fr' && GLOBAL_CHAINS.includes(ch) && /France$/.test(LT[key][10])) t[10] = LT[key][10].replace('France', ALLC[c].n);
+  const u = R.u, lv = u >= 1000 ? [0,1,2,3,4,5,6,7,8,9,10] : u >= 300 ? [0,1,2,3,4,5,6,7,8,9] : u >= 80 ? [0,1,2,3,4,5,6,7,8] : [0,1,3,4,6,7];
+  const top = lv[lv.length - 1];
+  return lv.map(l => ({l, n: l === top ? t[10] : t[l]}));
+}
+function rankName(ch, l, ctry) { const L = ladderOf(ch, ctry), x = L.find(y => y.l === l) || L.filter(y => y.l <= l).pop() || L[0]; return x.n; }
+function nextRank(j) { const x = ladderOf(j.ch).find(y => y.l > j.rank); return x ? Object.assign({}, RANKS[x.l], {l: x.l, n: x.n}) : null; }
+function snapRank(ch, l) { const L = ladderOf(ch); return (L.filter(y => y.l <= l).pop() || L[0]).l; }
+
 // ---------- Noms ----------
 const PRENOMS_H = ['Yanis','Kevin','Lucas','Mehdi','Enzo','Bryan','Karim','Hugo','Nathan','Moussa','Théo','Rayan','Jordan','Sofiane','Maxime','Ibrahim','Dylan','Adam','Jean-Michel','Florian','Samir','Loïc','Ethan','Bilal'];
 const PRENOMS_F = ['Samia','Inès','Léa','Chloé','Sarah','Jessica','Manon','Yasmine','Camille','Nadia','Océane','Emma','Lina','Aïcha','Clara','Kenza','Laura','Mélissa','Fatou','Julie','Noémie','Sabrina','Anaïs','Zoé'];

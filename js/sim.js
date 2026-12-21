@@ -247,9 +247,9 @@ function careerMonth() {
   S.perf = clamp(S.perf + (50 - S.perf) * 0.08 + (S.skill - 30) * 0.03 - (S.stress > 70 ? 3 : 0) - (S.health < 40 ? 3 : 0) + rnd(-3, 3));
   if (j.rank >= 4 && S.m % 3 === 2) { const pr = Math.round(sal * 0.15 * clamp(S.perf / 60, 0.3, 1.6)); S.cash += pr; note('💶 Prime trimestrielle : ' + fmt(pr)); }
   const boss = PP(j.boss); if (boss) j.rel = clamp(j.rel + (50 - j.rel) * 0.03 + (S.perf - 55) * 0.04);
-  const nx = RANKS[j.rank + 1];
+  const nx = nextRank(j);
   const fast = S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1;
-  if (nx && j.months >= Math.round(nx.min * fast) && S.skill >= nx.sk && S.perf >= 62 && j.rel >= 40 && (j.rank + 1 < 8 || S.rep >= 40) && chance(0.2 + (S.perf - 62) / 120)) pushModal(promoModal());
+  if (nx && j.months >= Math.round(nx.min * fast) && S.skill >= nx.sk && S.perf >= 62 && j.rel >= 40 && (nx && (nx.l < 8 || S.rep >= 40)) && chance(0.2 + (S.perf - 62) / 120)) pushModal(promoModal());
   if (j.warn >= 3) pushModal(firedModal('Trois avertissements : la direction te montre la porte.'));
   if (j.rank >= 6 && j.months >= 6 && S.perf >= 66 && !S.flags.frOffer && chance(0.05)) { S.flags.frOffer = true; pushModal(franchiseOfferModal()); }
 }

@@ -122,7 +122,7 @@ const kpi = (l, v, c) => `<div class="kpi"><span>${l}</span><b class="${c || ''}
 function statusLine() {
   if (S.crime.prison > 0) return '🔒 En prison, encore ' + S.crime.prison + ' mois';
   const fl = S.ctry && S.ctry !== 'fr' ? ALLC[S.ctry].e + ' ' : '';
-  if (S.job) return fl + RANKS[S.job.rank].n + ' chez ' + RIVALS[S.job.ch].n;
+  if (S.job) return fl + rankName(S.job.ch, S.job.rank) + ' chez ' + RIVALS[S.job.ch].n;
   if (S.co && S.co.units.length) return 'Patron · ' + S.co.units.length + ' point' + (S.co.units.length > 1 ? 's' : '') + ' de vente';
   if (S.co && S.co.brand) return 'Créateur de ' + S.co.brand.name;
   return 'Sans emploi';
@@ -158,7 +158,7 @@ function bestUnit() { return S.co && S.co.units.length ? S.co.units.slice().sort
 function homeScene() {
   const u = bestUnit();
   if (u) { const b = unitBrand(u), L = u.last; return {svg: scene({kind: u.kind, c1: b.c1, c2: b.c2, name: b.name, crowd: L ? Math.min(9, Math.round(L.served / KINDS[u.kind].cap * 9) + 1) : 4, closed: u.closed > 0, build: u.build > 0}), cap: (S.co.units.length > 1 ? 'Ton meilleur point de vente : ' : 'Ton point de vente : ') + unitName(u), id: u.id}; }
-  if (S.job) { const R = RIVALS[S.job.ch]; return {svg: scene({kind: R.fr.k.includes('drive') ? 'drive' : R.fr.k.includes('resto') ? 'resto' : 'snack', c1: R.c1, c2: R.c2, name: R.n, crowd: 5, me: true}), cap: 'Ton resto : tu bosses ici comme ' + RANKS[S.job.rank].n.toLowerCase()}; }
+  if (S.job) { const R = RIVALS[S.job.ch]; return {svg: scene({kind: R.fr.k.includes('drive') ? 'drive' : R.fr.k.includes('resto') ? 'resto' : 'snack', c1: R.c1, c2: R.c2, name: R.n, crowd: 5, me: true}), cap: 'Ton resto : tu bosses ici comme ' + rankName(S.job.ch, S.job.rank).toLowerCase()}; }
   if (S.co && S.co.brand) return {svg: scene({kind: 'snack', c1: S.co.brand.c1, c2: S.co.brand.c2, name: S.co.brand.name, crowd: 0}), cap: 'Ta marque attend son premier point de vente'};
   return {svg: scene({kind: 'snack', c1: '#8b7f77', c2: '#e3dbd0', name: 'À LOUER', crowd: 0}), cap: 'Ce local pourrait être le tien un jour'};
 }
@@ -183,9 +183,9 @@ function tabHome() {
     h += card('Le mois dernier', `<div class="kpis">${kpi('Chiffre d’affaires', L ? fmt(L.ca) : '—')}${kpi('Bénéfice', L ? sfmt(L.profit) : '—', L ? (L.profit >= 0 ? 'good' : 'bad') : '')}${kpi('Clients servis', L ? nb(L.clients) : '—')}${kpi('Note moyenne', stars(avgR))}</div>` +
       (co.hist.length > 1 ? `<p class="mut sm">Bénéfice sur ${Math.min(12, co.hist.length)} mois</p>${barsHtml(co.hist.slice(-12).map(x => x.profit))}` : '<p class="mut sm">Les courbes apparaîtront après quelques mois.</p>'));
   } else if (S.job) {
-    const j = S.job, nx = RANKS[j.rank + 1];
-    h += card('Ton taf', `<div class="kpis">${kpi('Poste', RANKS[j.rank].n)}${kpi('Salaire', fmt(jobSalary()) + '/mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 Ton manager', j.rel)}` +
-      (nx ? `<p class="mut sm">Prochain poste : <b>${nx.n}</b> · il faut ${Math.round(nx.min * (S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1))} mois d’ancienneté (tu en as ${j.months}) et ${nx.sk} de compétence (tu as ${Math.round(S.skill)}), plus une perf d’au moins 62.</p>` : ''));
+    const j = S.job, nx = nextRank(j);
+    h += card('Ton taf', `<div class="kpis">${kpi('Poste', esc(rankName(j.ch, j.rank)))}${kpi('Salaire', fmt(jobSalary()) + '/mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 Ton manager', j.rel)}` +
+      (nx ? `<p class="mut sm">Prochain poste : <b>${esc(nx.n)}</b> · il faut ${Math.round(nx.min * (S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1))} mois d’ancienneté (tu en as ${j.months}) et ${nx.sk} de compétence (tu as ${Math.round(S.skill)}), plus une perf d’au moins 62.</p>` : ''));
   } else {
     h += card('Ton avenir', '<p>Tu n’as ni job ni business. Trouve un taf, monte ta marque ou signe une franchise.</p>' + acts(['chercher', 'lancer', 'devenirfr']));
   }
@@ -219,9 +219,9 @@ function tabWork() {
     h += card('🧠 Gérer', acts(['tournee', 'nego', 'compta']));
     if (!co.brand) h += card('🎨 Ta propre marque', '<p class="mut">Tu es franchisé. Un jour, tu pourrais lancer ta propre enseigne à côté.</p>' + acts(['creermarque']));
   } else if (S.job) {
-    const j = S.job, nx = RANKS[j.rank + 1], boss = PP(j.boss);
-    h += card('💼 ' + RANKS[j.rank].n + ' chez ' + esc(RIVALS[j.ch].n), `<div class="kpis">${kpi('Salaire net', fmt(jobSalary()))}${kpi('Ancienneté au poste', j.months + ' mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 ' + esc(boss ? first(boss) : 'Ton manager'), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} avertissement${j.warn > 1 ? 's' : ''} : au 3ᵉ, c’est la porte.</p>` : ''}` +
-      (nx ? `<p class="mut sm">Prochain poste : <b>${nx.n}</b> (${fmt(nx.s * S.eco.infl)}).</p>` : '<p class="good sm">Tu es au sommet !</p>') + acts(['bosser', 'hsup', 'lecher', 'elearn', 'raise', 'askpromo']));
+    const j = S.job, nx = nextRank(j), boss = PP(j.boss);
+    h += card('💼 ' + esc(rankName(j.ch, j.rank)) + ' chez ' + esc(RIVALS[j.ch].n), `<div class="kpis">${kpi('Salaire net', fmt(jobSalary()))}${kpi('Ancienneté au poste', j.months + ' mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 ' + esc(boss ? first(boss) : 'Ton manager'), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} avertissement${j.warn > 1 ? 's' : ''} : au 3ᵉ, c’est la porte.</p>` : ''}` +
+      (nx ? `<p class="mut sm">Prochain poste : <b>${esc(nx.n)}</b> (${fmt(nx.s * S.eco.infl * (ALLC[S.ctry || 'fr'].w || 1))}).</p>` : '<p class="good sm">Tu es au sommet de ' + esc(RIVALS[j.ch].n) + ' !</p>') + acts(['bosser', 'hsup', 'lecher', 'elearn', 'raise', 'askpromo']));
     h += card('🎓 Formations', (S.edu.cur ? `<p>En cours : <b>${EDU[S.edu.cur.k].n}</b> (encore ${S.edu.cur.left} mois)</p>` : '') + acts(['edu']));
     h += card('🚀 Ton avenir', '<p class="mut">Un jour, tu seras le patron. Il te faut un apport : la banque prête 80 % du projet.</p>' + acts(['lancer', 'devenirfr', 'postuler', 'demission']));
   } else {

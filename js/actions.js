@@ -34,23 +34,23 @@ act('elearn', {l: 'Formation interne', d: 'Modules e-learning de l’enseigne', 
 act('raise', {l: 'Demander une augmentation', d: 'Selon ta perf et ton boss', h: 2, max: 1, ok: () => { if (!S.job) return 'Tu n’as pas de job'; if (S.t - (S.job.ask || -99) < 6) return 'Attends au moins 6 mois entre deux demandes'; return true; },
   f: () => { S.job.ask = S.t; if (chance(0.25 + (S.perf - 55) / 100 + (S.job.rel - 50) / 200)) { S.job.raise = (S.job.raise || 0) + 0.05; return ok('Accordé : +5 % !', {happy: 5}); } return ok('Refusé. « La conjoncture, tu comprends… »', {rel: -4}); }});
 act('askpromo', {l: 'Demander une promotion', d: 'Il faut l’ancienneté et la compétence', h: 2, max: 1, ok: isJob, f: () => {
-  const j = S.job, nx = RANKS[j.rank + 1]; if (!nx) return 'Tu es déjà tout en haut.';
+  const j = S.job, nx = nextRank(j); if (!nx) return 'Tu es déjà tout en haut de ' + rr(j.ch) + '.';
   const fast = S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1, mo = Math.round(nx.min * fast);
   if (j.months < mo) return `Pas encore : il te faut ${mo} mois d’ancienneté (tu en as ${j.months}).`;
   if (S.skill < nx.sk) return `Pas encore : il te faut ${nx.sk} de compétence (tu as ${Math.round(S.skill)}).`;
-  if (j.rank + 1 >= 8 && S.rep < 40) return 'Il te faut plus de réputation (40) pour ce niveau.';
+  if (nx.l >= 8 && S.rep < 40) return 'Il te faut plus de réputation (40) pour ce niveau.';
   if (chance(0.35 + (S.perf - 60) / 80 + (j.rel - 50) / 150)) return promoModal();
   return ok('« On en reparle dans quelques mois. »', {rel: -2}); }});
 act('postuler', {l: 'Postuler ailleurs', d: 'Voir les offres des autres enseignes', h: 6, max: 1, ok: () => S.crime.record > 1 ? 'Ton casier fait peur aux recruteurs' : true, f: () => jobOffersModal()});
 act('chercher', {l: 'Chercher un taf dans le fast-food', d: 'Les enseignes recrutent toute l’année', h: 10, ok: () => S.job ? 'Tu as déjà un job' : S.co && S.co.units.length ? 'Tu es déjà patron' : true, f: () => jobOffersModal()});
-act('demission', {l: 'Démissionner', d: 'Rendre ton tablier', menu: true, max: 99, ok: isJob, f: () => ({e: '🚪', cat: 'job', title: 'Démissionner ?', text: `Tu quittes ton poste de ${RANKS[S.job.rank].n} chez ${esc(rr(S.job.ch))}. Plus de salaire à partir du mois prochain.`,
+act('demission', {l: 'Démissionner', d: 'Rendre ton tablier', menu: true, max: 99, ok: isJob, f: () => ({e: '🚪', cat: 'job', title: 'Démissionner ?', text: `Tu quittes ton poste de ${rankName(S.job.ch, S.job.rank)} chez ${esc(rr(S.job.ch))}. Plus de salaire à partir du mois prochain.`,
   choices: [{l: 'Oui, je pars', f: () => { logm('🚪 Démission de chez ' + rr(S.job.ch)); S.job = null; S.hours = Math.max(S.hours, 40); return 'Libre comme l’air.'; }}, {l: 'Non, je reste'}]})});
 function jobOffersModal() {
   const lvl = Math.max(0, Math.min(S.xp.best, Math.floor(S.skill / 9)) - (S.job ? 0 : 1));
-  const offers = jobChainsOf(S.ctry || 'fr').filter(k => (!S.job || k !== S.job.ch) && !S.rivals[k].dead).sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({k, rk: clamp(lvl + (chance(0.3) ? 1 : 0), 0, 10)}));
+  const offers = jobChainsOf(S.ctry || 'fr').filter(k => (!S.job || k !== S.job.ch) && !S.rivals[k].dead).sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({k, rk: snapRank(k, clamp(lvl + (chance(0.3) ? 1 : 0), 0, 10))}));
   return {e: '📰', cat: 'job', title: 'Offres d’emploi', text: '<p class="mut">Les enseignes qui recrutent près de chez toi.</p>',
-    choices: offers.map(o => ({l: RIVALS[o.k].n + ' : ' + RANKS[o.rk].n, s: fmt(RANKS[o.rk].s * S.eco.infl) + ' net/mois',
-      f: () => { if (!chance(0.55 + S.rep / 200 + S.skill / 300)) return 'Candidature refusée. Retente le mois prochain.'; startJob(o.k, o.rk); logm('🧾 Embauché chez ' + RIVALS[o.k].n + ' (' + RANKS[o.rk].n + ')'); return '🎉 Embauché chez ' + RIVALS[o.k].n + ' !'; }})).concat([{l: 'Fermer'}])};
+    choices: offers.map(o => ({l: RIVALS[o.k].n + ' : ' + rankName(o.k, o.rk), s: fmt(RANKS[o.rk].s * S.eco.infl * (ALLC[S.ctry || 'fr'].w || 1)) + ' net/mois',
+      f: () => { if (!chance(0.55 + S.rep / 200 + S.skill / 300)) return 'Candidature refusée. Retente le mois prochain.'; startJob(o.k, o.rk); logm('🧾 Embauché chez ' + RIVALS[o.k].n + ' (' + rankName(o.k, o.rk) + ')'); return '🎉 Embauché chez ' + RIVALS[o.k].n + ' !'; }})).concat([{l: 'Fermer'}])};
 }
 act('edu', {l: 'Formations et diplômes', d: 'Monter en compétence', menu: true, max: 99, f: () => eduModal()});
 function eduModal() {
