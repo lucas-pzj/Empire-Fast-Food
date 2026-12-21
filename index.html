@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Empire Fast-Food</title>
 <meta name="claude:search" content="Jeu de gestion et de simulation de vie sur le fast-food, tour par tour au mois. On démarre équipier, patron de snack ou franchisé, on ouvre des restos, on gère l'équipe, les prix, la pub et la vie perso, avec des événements à choix et des magouilles risquées. Style tycoon rouge ketchup et jaune moutarde avec devantures dessinées, pensé pour le téléphone. Proche de BitLife et des jeux tycoon de restauration.">
 <meta name="theme-color" content="#d8352a">
@@ -35,7 +35,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <body>
 <style>
 .wrap{max-width:640px;margin:0 auto;padding:0 14px}
-header.top{background:var(--red);color:#fff;padding:12px 0 14px}
+header.top{background:var(--red);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 14px}
 header.top .row{display:flex;align-items:center;gap:10px}
 .logo{width:46px;height:46px;border-radius:14px;background:var(--mus);color:var(--red2);display:grid;place-items:center;font:24px 'Lilita One',sans-serif;flex:none;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
 .who{flex:1}.who .nm{font:21px/1.1 'Lilita One',sans-serif}.who .sub{font-size:13px;opacity:.92;line-height:1.35}
@@ -48,7 +48,7 @@ header.top .row{display:flex;align-items:center;gap:10px}
 .pill span{font-size:12px;color:var(--mut);white-space:nowrap}.pill>b{display:block;font:21px/1.1 'Lilita One',sans-serif}
 .pill i,.gauge i,.rk i,.costs i{display:block;height:5px;border-radius:4px;background:var(--line);overflow:hidden}
 .pill i b,.gauge i b,.rk i b,.costs i b{display:block;height:100%;border-radius:4px}
-main{padding-top:2px;padding-bottom:160px}
+main{padding-top:2px;padding-bottom:calc(170px + env(safe-area-inset-bottom))}
 .scene{border-radius:20px;overflow:hidden;border:1px solid var(--line);margin-top:10px;background:var(--sky1);cursor:pointer}
 .scene svg{display:block;width:100%;height:auto}
 .cap{margin:6px 2px 0;font-size:14px;color:var(--mut)}
@@ -107,7 +107,7 @@ main{padding-top:2px;padding-bottom:160px}
 .slot.on{border-color:var(--mus)}.slot .sn{font:20px 'Lilita One',sans-serif;color:var(--hd);text-align:center}
 .slot .t b{display:block;font-weight:600;font-size:14.5px}.slot .t small{display:block;font-size:12.5px;color:var(--mut)}.slot em{font-style:normal;font-size:12.5px;color:var(--mut)}
 .mini{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:40px;cursor:pointer;font-size:14px}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:8px 0 calc(4px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(60,20,10,.08)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:8px env(safe-area-inset-right) max(14px, calc(env(safe-area-inset-bottom) + 6px)) env(safe-area-inset-left);box-shadow:0 -6px 20px rgba(60,20,10,.08)}
 .dock .row1{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:640px;margin:0 auto;padding:0 14px 6px}
 .hrs{font:20px 'Lilita One',sans-serif}.hrs small{font:500 12.5px Rubik,sans-serif;color:var(--mut)}
 .next{background:var(--mus);color:#2a1610;border:0;border-radius:15px;padding:12px 18px;font:19px 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 4px 0 var(--mus2);min-height:50px}
