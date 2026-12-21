@@ -370,20 +370,21 @@ function endHtml() {
 }
 
 // ---------- Rendu ----------
+// L'appli tient dans l'écran : seule la zone du milieu défile, la barre du bas reste collée en bas
+// (sur iPhone, dans Claude, la page est dans un cadre qui s'étire : position:fixed ne suffit pas).
+function scroller() { return $('#app .scroller'); }
+function toTop() { const sc = scroller(); if (sc) sc.scrollTop = 0; window.scrollTo(0, 0); }
 function render(keepModal) {
   const app = $('#app'); if (!app) return;
-  if (!S || VIEW === 'start') { app.innerHTML = startHtml(); if (!keepModal) showModal(); return; }
-  if (S.over) { app.innerHTML = endHtml(); if (!keepModal) showModal(); return; }
+  const old = scroller(), y = old ? old.scrollTop : 0;
+  if (!S || VIEW === 'start') { app.innerHTML = `<div class="scroller">${startHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
+  if (S.over) { app.innerHTML = `<div class="scroller">${endHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
   const tabs = navItems().map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home';
   const body = {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus}[S.tab]();
-  app.innerHTML = headerHtml() + pillsHtml() + `<main class="wrap">${body}</main>` + dockHtml();
-  fitDock();
+  app.innerHTML = `<div class="scroller">${headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + dockHtml();
+  scroller().scrollTop = y;
   if (!keepModal) showModal();
 }
-// Réserve sous le contenu la hauteur réelle de la barre du bas, pour que rien ne reste caché dessous
-function fitDock() { const d = document.querySelector('.dock'), m = document.querySelector('main.wrap'); if (d && m) m.style.paddingBottom = (d.offsetHeight + 28) + 'px'; }
-addEventListener('resize', fitDock); addEventListener('orientationchange', () => setTimeout(fitDock, 300));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDock);
 function showModal() {
   const el = $('#modal'), m = Q[0];
   if (!m) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('lock'); return; }
@@ -420,8 +421,8 @@ function choose(i) {
 
 // ---------- Clics ----------
 const H = {
-  tab: d => { S.tab = d.t; render(); window.scrollTo(0, 0); },
-  go: d => { if (d.go.startsWith('u:')) { Q.unshift(unitModal(d.go.slice(2))); showModal(); return; } S.tab = d.go; render(); window.scrollTo(0, 0); },
+  tab: d => { S.tab = d.t; render(); toTop(); },
+  go: d => { if (d.go.startsWith('u:')) { Q.unshift(unitModal(d.go.slice(2))); showModal(); return; } S.tab = d.go; render(); toTop(); },
   act: d => { const r = doAct(d.id); flushNotes(); handleResult(r); if (S) save(); render(); },
   unit: d => { const m = unitModal(d.id); if (m) { Q.unshift(m); showModal(); } },
   mgr: d => { const m = mgrModal(d.id); if (m) { Q.unshift(m); showModal(); } },
@@ -436,7 +437,7 @@ const H = {
     const r = nextMonth(); if (!r) return;
     const parts = ['📅 ' + dateStr()]; if (r.co && S.co && S.co.units.length) parts.push('boîte ' + sfmt(r.co.profit)); parts.push('poche ' + sfmt(r.dCash));
     toast(parts.join(' · ')); flushNotes(); render();
-    if (!Q.length) window.scrollTo(0, 0);
+    if (!Q.length) toTop();
   },
   ngset: d => { NG[d.k] = d.v; render(); },
   ectry: d => { S.ectry = d.k; render(); },
@@ -446,14 +447,14 @@ const H = {
     if (NG.start === 'equipier') o.chain = NG.chain;
     if (NG.start === 'snack') Object.assign(o, {concept: NG.concept, brandName: (NG.brandName || '').trim() || BRAND_IDEAS[NG.concept][0], color: NG.color, kind: NG.kind, city: NG.city, loc: NG.loc});
     if (NG.start === 'franchise') Object.assign(o, {fbrand: NG.fbrand, kind: NG.fkind, city: NG.fcity, loc: NG.floc});
-    SLOT = slot; Q = []; newGame(o); VIEW = 'game'; S.tab = 'home'; save(); render(); window.scrollTo(0, 0);
+    SLOT = slot; Q = []; newGame(o); VIEW = 'game'; S.tab = 'home'; save(); render(); toTop();
     Q.push({e: '👋', cat: 'sys', title: 'Bienvenue, ' + S.name + ' !', text: `<p>${NG.start === 'equipier' ? 'Ton premier jour en cuisine commence. Bosse bien, économise, et un jour tu seras le patron.' : NG.start === 'snack' ? 'Ton premier point de vente est prêt. Règle ton équipe et tes prix, puis appuie sur « Mois suivant ».' : 'Ton resto est signé. Une grande enseigne, c’est des clients dès le premier jour… et des redevances.'}</p><p class="mut">Chaque mois : utilise ton temps libre, prends des décisions, puis passe au mois suivant. Tout se sauvegarde tout seul.</p>`, choices: [{l: 'Let’s go 🍔'}]});
     showModal();
   },
-  slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (S && !S.over) save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); window.scrollTo(0, 0); },
-  slotnew: d => { NG.slot = +d.n; VIEW = 'start'; render(); window.scrollTo(0, 0); },
+  slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (S && !S.over) save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
+  slotnew: d => { NG.slot = +d.n; VIEW = 'start'; render(); toTop(); },
   slotdel: d => { const n = +d.n; Q.unshift({e: '🗑️', cat: 'sys', title: 'Supprimer l’emplacement ' + n + ' ?', text: '<p>La partie sera effacée pour de bon.</p>', choices: [{l: 'Oui, supprimer', f: () => { wipeSlot(n); return 'Emplacement ' + n + ' vidé.'; }}, {l: 'Annuler'}]}); showModal(); },
-  newgame: () => { if (S && !S.over) save(); NG.slot = S && S.over ? SLOT : nextFreeSlot(); VIEW = 'start'; Q = []; render(); window.scrollTo(0, 0); },
+  newgame: () => { if (S && !S.over) save(); NG.slot = S && S.over ? SLOT : nextFreeSlot(); VIEW = 'start'; Q = []; render(); toTop(); },
   export: () => { const code = exportCode(); Q.unshift({e: '📋', cat: 'sys', title: 'Code de sauvegarde', text: `<p class="mut">Garde ce code quelque part (notes, mail à toi-même). Colle-le plus tard avec « Coller un code ».</p><textarea class="code" readonly rows="5">${esc(code)}</textarea>`, choices: [{l: '📋 Copier le code', f: () => { try { navigator.clipboard.writeText(code).then(() => toast('Code copié !'), () => toast('Copie refusée : sélectionne le texte à la main.')); } catch (e) { toast('Copie refusée : sélectionne le texte à la main.'); } return 'keep'; }}, {l: 'Fermer'}]}); showModal(); },
   import: () => { Q.unshift({e: '📥', cat: 'sys', title: 'Coller un code', text: `<p class="mut">La partie de l’emplacement ${SLOT} sera remplacée.</p><textarea class="code" data-k="code" rows="5" placeholder="Colle ton code ici"></textarea>`, choices: [{l: 'Importer', f: v => { const o = importCode(v.code || ''); if (!o) return '⚠️ Code invalide.'; S = o; save(); return '✅ Partie importée !'; }}, {l: 'Annuler'}]}); showModal(); }
 };
