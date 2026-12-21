@@ -25,7 +25,7 @@
 --wall:light-dark(#fff1dc,#56423a);--walk:light-dark(#e6d3bc,#3c2d27);--road:light-dark(#5b5552,#241e1c);--win:light-dark(#bfe6ff,#ffd98a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#d8352a linear-gradient(to bottom,#d8352a 50%,var(--card) 50%) fixed}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--card) linear-gradient(to bottom,#d8352a 50%,var(--card) 50%) fixed}
 #app{position:fixed;top:env(safe-area-inset-top,0px);bottom:0;left:0;right:0;display:flex;flex-direction:column;background:var(--bg)}
 .scroller{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body{color:var(--ink);font:16px/1.5 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
