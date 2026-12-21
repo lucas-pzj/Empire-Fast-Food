@@ -377,8 +377,13 @@ function render(keepModal) {
   const tabs = navItems().map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home';
   const body = {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus}[S.tab]();
   app.innerHTML = headerHtml() + pillsHtml() + `<main class="wrap">${body}</main>` + dockHtml();
+  fitDock();
   if (!keepModal) showModal();
 }
+// Réserve sous le contenu la hauteur réelle de la barre du bas, pour que rien ne reste caché dessous
+function fitDock() { const d = document.querySelector('.dock'), m = document.querySelector('main.wrap'); if (d && m) m.style.paddingBottom = (d.offsetHeight + 28) + 'px'; }
+addEventListener('resize', fitDock); addEventListener('orientationchange', () => setTimeout(fitDock, 300));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDock);
 function showModal() {
   const el = $('#modal'), m = Q[0];
   if (!m) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('lock'); return; }
