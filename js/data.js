@@ -339,6 +339,14 @@ const ACH = [
   ['proprio','🔑','Proprio','Acheter ta maison'],
   ['yacht','🛥️','Bling-bling','Acheter un yacht'],
   ['prison','🔒','Casier','Faire un séjour en prison'],
+  ['milieu','🕶️','Mauvaises fréquentations','Entrer dans le milieu'],
+  ['quartier','🗺️','Chez toi','Contrôler un quartier'],
+  ['blanchi','🧼','Plus blanc que blanc','Blanchir ton premier argent sale'],
+  ['siecle','🧪','Le coup du siècle','Voler une recette secrète'],
+  ['parrain','🎩','Parrain','Atteindre le sommet du milieu'],
+  ['acquitte','⚖️','Acquitté','Gagner ton procès'],
+  ['evade','🌙','La grande évasion','T’évader de prison'],
+  ['range','🌅','Rangé des voitures','Quitter le milieu'],
   ['heir','🧬','Dynastie','Continuer la partie avec ton héritier']
 ];
 

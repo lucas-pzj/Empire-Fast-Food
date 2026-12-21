@@ -110,7 +110,7 @@ function inherit(k) {
   S.name = k.n; S.gen = (S.gen || 1) + 1; S.age = Math.max(18, kidAge(k));
   S.health = 90; S.happy = 50; S.stress = 30; S.rep = Math.max(8, S.rep * 0.5); S.skill = Math.max(18, S.skill * 0.4); S.perf = 55; S.heat = 0; S.addict = 0;
   S.job = null; S.edu = {done: {}, cur: null}; S.partner = null; S.married = false; S.wantKid = false;
-  S.kids = []; S.crime = {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: true};
+  S.kids = []; S.crime = {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: true}; S.mil = newMil();
   if (S.co && S.co.pay > 20000) S.co.pay = 20000;
   logm('🧬 ' + k.n + ' reprend le flambeau (génération ' + S.gen + ').'); ach('heir');
   return '🧬 ' + k.n + ' reprend l’empire familial.';
@@ -138,7 +138,7 @@ function controlModal() {
   if (!t.length) t.push('police');
   const k = pick(t), law = c.lawyer ? 0.25 : 0;
   const caM = S.co && S.co.last ? S.co.last.ca : 0;
-  const prison = (m, why) => { c.prison = Math.max(c.prison, m); c.record++; S.heat = clamp(S.heat - 40); ach('prison'); logm('🔒 Prison : ' + m + ' mois (' + why + ')'); if (S.partner) { const p = PP(S.partner); if (p) p.rel -= 20; } return '🔒 Condamné à ' + m + ' mois de prison ferme.'; };
+  const prison = goPrison;
   if (k === 'urssaf') {
     const crew = sum(S.co.units, u => u.crew), fine = Math.round(c.black * crew * 2300 * 6 * S.eco.infl);
     return {e: '🧾', cat: 'crime', title: 'Contrôle URSSAF', text: `Les inspecteurs épluchent tes plannings et tes fiches de paie. Ils ont vu qu’une partie de l’équipe bosse au black. Redressement annoncé : <b>${fmt(fine)}</b>.`,
@@ -371,7 +371,7 @@ const EVENTS = [
       {l: 'Non, pas pour moi', f: () => 'Sage décision.'}]})},
   // ===== Magouilles =====
   {id: 'mafia', w: 0.7, cd: 30, c: () => isBoss() && !S.crime.mafia && S.t >= 8, m: () => ({e: '🕴️', cat: 'crime', title: 'Tonton Mario', text: 'Un certain « Tonton Mario » passe à ton resto, lunettes noires et costume trop grand. Il propose de faire « transiter » de l’argent par tes caisses. Grosse commission, aucune question.',
-    choices: [{l: 'Marché conclu', s: 'Gros cash chaque mois, gros risques', f: () => { S.crime.mafia = true; logm('🕴️ Accord avec Tonton Mario.'); return ok('Une poignée de main un peu trop longue.', {heat: 10}); }},
+    choices: [{l: 'Marché conclu', s: 'Gros cash chaque mois, gros risques', f: () => { S.crime.mafia = true; logm('🕴️ Accord avec Tonton Mario.'); if (!S.mil.on && S.mil.out == null) joinGang('mario'); return ok('Une poignée de main un peu trop longue.', {heat: 10}); }},
       {l: 'Tu refuses poliment', f: () => { if (chance(0.25)) { coPay(4000); return 'Le lendemain, ta vitrine est en miettes (4 000 €).'; } return 'Il sourit et s’en va. Brrr.'; }}]})},
   {id: 'mafia2', w: 1.2, cd: 10, c: () => isBoss() && S.crime.mafia, m: () => ({e: '🕴️', cat: 'crime', title: 'Tonton Mario en veut plus', text: 'Tonton Mario veut faire passer beaucoup plus d’argent. « Tu me dois bien ça, non ? »',
     choices: [{l: 'OK, on augmente', f: () => ok('Une valise de billets t’attend.', {cash: Math.round(40000 * csc()), heat: 15})},

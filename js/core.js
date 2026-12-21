@@ -148,7 +148,7 @@ function baseState(o) {
     co: null, home: 'parents', homeOwned: false, car: 'none', lux: {}, inv: {livret: 0, etf: 0, crypto: 0},
     partner: null, married: false, kids: [], wantKid: false,
     crime: {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: false},
-    ppl: {}, eco: {conf: 1, commo: 1, infl: 1, rate: 0.045, shock: null}, rivals: {}, news: null,
+    mil: newMil(), ppl: {}, eco: {conf: 1, commo: 1, infl: 1, rate: 0.045, shock: null}, rivals: {}, news: null,
     hist: {nw: []}, log: [], ach: {}, flags: {}, seen: {}, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0};
   for (const k in RIVALS) { const r = RIVALS[k]; S.rivals[k] = {u: r.u, N: r.N, Q: r.Q, P: r.P, sp: r.sp, g: rnd(-0.0005, 0.003), dead: false}; }
 }
@@ -198,6 +198,7 @@ function ensure(o) {
   const d = {crime: {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: false},
     edu: {done: {}, cur: null}, inv: {livret: 0, etf: 0, crypto: 0}, lux: {}, ppl: {}, flags: {}, seen: {}, ach: {}, log: [], hist: {nw: []}, used: {}, kids: [], xp: {best: -1, months: 0}};
   for (const k in d) { if (o[k] == null) o[k] = d[k]; else if (typeof d[k] === 'object' && !Array.isArray(d[k])) o[k] = Object.assign({}, d[k], o[k]); }
+  o.mil = ensureMil(o.mil);
   if (!o.ctry) o.ctry = 'fr'; if (o.co && o.co.brand && !o.co.brand.ctry) o.co.brand.ctry = 'fr';
   for (const k in RIVALS) if (!o.rivals[k]) o.rivals[k] = {u: RIVALS[k].u, N: RIVALS[k].N, Q: RIVALS[k].Q, P: RIVALS[k].P, sp: RIVALS[k].sp, g: 0.001, dead: false};
   if (o.co) { o.co = Object.assign(newCompanyShape(), o.co); for (const u of o.co.units) { u.hist = u.hist || []; } }

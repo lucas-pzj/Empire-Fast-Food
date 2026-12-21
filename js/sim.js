@@ -307,7 +307,7 @@ function crimeMonth() {
   if (S.heat > 15 && c.prison <= 0 && chance(S.heat / 100 * 0.2)) pushModal(controlModal());
 }
 function monthHours() {
-  if (S.crime.prison > 0) return 20;
+  if (S.crime.prison > 0) return 34;
   let h;
   if (S.job) h = 50 - (S.edu.cur ? 15 : 0);
   else if (S.co && S.co.units.length) h = 78 - 12 * Math.min(3, S.co.units.filter(u => !u.mgr).length);
@@ -343,7 +343,7 @@ function nextMonth() {
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
   ecoMonth(); rivalsMonth();
   const R = companyMonth();
-  careerMonth(); eduMonth(); personalMonth(); crimeMonth();
+  careerMonth(); eduMonth(); personalMonth(); crimeMonth(); milieuMonth();
   if (S.m === 0) yearly();
   if (!S.over && !Q.some(m => m.big)) monthEvents();
   checkAch();

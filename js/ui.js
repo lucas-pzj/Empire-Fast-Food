@@ -121,6 +121,7 @@ const kpi = (l, v, c) => `<div class="kpi"><span>${l}</span><b class="${c || ''}
 // ---------- En-tête, barre du bas ----------
 function statusLine() {
   if (S.crime.prison > 0) return '🔒 En prison, encore ' + S.crime.prison + ' mois';
+  if (S.mil.cav > 0) return '🏃 En cavale';
   const fl = S.ctry && S.ctry !== 'fr' ? ALLC[S.ctry].e + ' ' : '';
   if (S.job) return fl + rankName(S.job.ch, S.job.rank) + ' chez ' + RIVALS[S.job.ch].n;
   if (S.co && S.co.units.length) return 'Patron · ' + S.co.units.length + ' point' + (S.co.units.length > 1 ? 's' : '') + ' de vente';
@@ -169,6 +170,9 @@ function alertsHtml() {
   if (S.health < 35) a.push(['bad', '❤️ Ta santé est fragile, lève le pied', 'vie']);
   if (S.stress > 75) a.push(['bad', '😰 Stress au maximum, risque de burn-out', 'vie']);
   if (S.heat > 60) a.push(['bad', '🕵️ Les autorités s’intéressent de près à toi', 'gris']);
+  if (S.mil.trial) a.push(['bad', '⚖️ Procès dans ' + S.mil.trial.m + ' mois : prépare ta défense', 'gris']);
+  if (S.mil.st >= 3 && !S.mil.trial && S.crime.prison <= 0) a.push(['bad', '🗂️ L’enquête sur toi avance : ' + DOS_ST[S.mil.st].n.toLowerCase(), 'gris']);
+  if (S.mil.hit > 0) a.push(['bad', '🎯 Un contrat est posé sur ta tête', 'gris']);
   if (S.cash < 0) a.push(['bad', '💳 Ton compte perso est à découvert', 'vie']);
   if (S.job && S.job.warn) a.push(['mid', '⚠️ ' + S.job.warn + ' avertissement' + (S.job.warn > 1 ? 's' : '') + ' au boulot (3 = dehors)', 'work']);
   if (!a.length) return '';
@@ -288,18 +292,18 @@ function tabVie() {
 }
 
 // ---------- Onglet Magouilles ----------
-function tabGris() {
-  const c = S.crime;
-  let h = card('🕶️ La zone grise', `${gaugeRow('🕵️ Soupçons', S.heat, true)}<p class="mut sm">Plus les soupçons montent, plus les contrôles tombent : URSSAF, fisc, hygiène… et parfois la police.${c.record ? ' Casier judiciaire : ' + c.record + ' condamnation' + (c.record > 1 ? 's' : '') + '.' : ''}</p>` + acts(['profilbas', 'avocat']) + (c.lawyer ? '<p class="good sm">⚖️ Ton avocat attitré veille sur toi.</p>' : ''));
-  if (c.prison > 0) h += card('🔒 En cellule', `<p>Encore <b>${c.prison} mois</b>.</p>` + acts(['bonnecond', 'lire', 'sport']));
+function tabGris() { return milHtml(); }
+function petitHtml() {
+  const c = S.crime; let h = card('🕶️ La zone grise', `${gaugeRow('🕵️ Soupçons', S.heat, true)}<p class="mut sm">Plus les soupçons montent, plus les contrôles tombent : URSSAF, fisc, hygiène… et parfois la police.</p>` + acts(['profilbas', 'avocat']));
   if (S.job) h += card('🍟 Petites combines au taf', acts(['gratter', 'caisse', 'revendre']));
   if (S.co && S.co.units.length) {
     h += card('🧾 Combines de patron', `<h4>Travail au black</h4>${seg('cset', 'black', [[0, 'Personne'], [0.2, '20 % de l’équipe'], [0.4, '40 %']], c.black)}<p class="mut sm">Les salaires non déclarés coûtent 40 % moins cher. L’URSSAF adore ça.</p>` +
       `<h4>Caisse noire</h4>${seg('cset', 'noire', [[0, 'Rien'], [0.08, '8 % du CA'], [0.18, '18 % du CA']], c.noire)}<p class="mut sm">Du liquide dans ta poche chaque mois, sans impôts. Le fisc compare tes achats et tes ventes.</p>` +
       `<h4>Rogner sur la qualité</h4>${seg('cset', 'cut', [[false, 'Non'], [true, 'Viande bas de gamme, huile changée moins souvent']], c.cut)}<p class="mut sm">Coût matière −15 %, qualité −12. Gare à la répression des fraudes.</p>` +
       acts(['fauxavis', 'sabotage', 'rumeur']));
-    h += card('🕴️ Le milieu', c.mafia ? '<p>Tu fais transiter l’argent de Tonton Mario. Ça rapporte chaque mois, mais les soupçons grimpent vite.</p>' : '<p class="mut">Personne de louche ne t’a encore approché.</p>');
+    if (c.mafia) h += card('🕴️ L’argent de Tonton Mario', '<p>Tu fais transiter son argent. Ça rapporte chaque mois, mais les soupçons grimpent vite.</p>' + acts(['stopmario']));
   }
+  if (!S.job && !(S.co && S.co.units.length)) h += card('🍟 Petites combines', '<p class="mut">Il te faut un taf ou un resto pour magouiller.</p>');
   return h;
 }
 
@@ -320,7 +324,7 @@ const GUIDE = [
   ['🍔', 'Patron', 'Ouvre des points de vente, règle les effectifs, les salaires, la pub et la livraison resto par resto. Surveille la note clients et la propreté.'],
   ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Nouveaux produits, campagnes de pub et bonnes notes la font grimper.'],
   ['👑', 'Empire', 'Réseau de franchise, international, rachat des concurrents en bourse, introduction en bourse : vise la place de McDonald’s.'],
-  ['🕶️', 'Magouilles', 'Ça rapporte vite, mais les soupçons attirent les contrôles. Un bon avocat aide. La prison, ça existe.'],
+  ['🕶️', 'Magouilles', 'Petites combines, ou le vrai milieu : trafic, racket, blanchiment, gangs et quartiers. L’enquête avance dans l’ombre, puis c’est le procès et la prison. Tu peux tout couper ou te ranger quand tu veux.'],
   ['🧬', 'Héritage', 'À ta mort ou à ta retraite, un de tes enfants peut reprendre l’empire.']
 ];
 function slotsHtml() {
@@ -433,6 +437,11 @@ const H = {
   frset: d => { frset(d.k, d.v); if (Q[0] && Q[0].re) Q[0] = Q[0].re(); refreshModal(); save(); },
   bset: d => { setBrand(d.k, d.k === 'tier' ? d.v : +d.v); save(); render(); },
   cset: d => { setCrime(d.k, d.v); if (S.heat < 1 && (S.crime.black || S.crime.noire || S.crime.cut)) S.heat = 3; save(); render(); },
+  gtab: d => { GSUB = d.k; render(); },
+  mset: d => { setMil(d.k, d.v); flushNotes(); save(); render(); },
+  mcrew: d => { const m = shadowModal(d.id); if (m) { Q.unshift(m); showModal(); } },
+  mturf: d => { Q.unshift(turfModal(d.id)); showModal(); },
+  mgang: d => { Q.unshift(gangModal(d.id)); showModal(); },
   next: () => {
     const r = nextMonth(); if (!r) return;
     const parts = ['📅 ' + dateStr()]; if (r.co && S.co && S.co.units.length) parts.push('boîte ' + sfmt(r.co.profit)); parts.push('poche ' + sfmt(r.dCash));
