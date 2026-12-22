@@ -7,7 +7,7 @@ const subTabs = (a, L, cur, cls) => `<div class="subt ${cls || ''}">${L.map(([k,
 const barC = v => v >= 60 ? 'var(--good)' : v < 35 ? 'var(--bad)' : 'var(--mus)';
 function openUnit(id, sub) { const u = unitById(id); if (!u) return false; S.tab = 'work'; S.rv = id; RSUB = sub || 'vue'; INEDIT = false; return true; }
 const viewU = () => S.tab === 'work' && S.rv ? unitById(S.rv) : null;
-const regDue = u => u.rs ? u.rs.regs.filter(g => g.s < 3 && g.at <= S.t).length : 0;
+const regDue = u => u.rs ? u.rs.regs.filter(g => g.s < REGS[g.k].s.length && g.at <= S.t).length : 0;
 const revOpen = u => u.rs ? u.rs.rev.filter(v => !v.r && S.t - v.t <= 2).length : 0;
 const surN = u => u.rs && u.rs.sur && !u.rs.sur.d ? 1 : 0;
 const chOk = u => u.rs ? u.rs.ch.filter(c => c.ok).length : 0;
@@ -30,12 +30,12 @@ function restoPage(u) {
 // ---------- Vue ----------
 function rushBtn(k) {
   const J = k === 'job', o = J ? S.job.srv : (unitById(k).rs.srv && unitById(k).rs.srv.t === S.t ? unitById(k).rs.srv : null), rec = J ? (S.recs || {})[S.job.post] || 0 : unitById(k).rs.rec.srv || 0;
-  return `<button class="rushb ${o ? 'done' : ''}" data-a="srv" data-k="${k}"><i>${o ? '✅' : '🔥'}</i><span><b>${o ? 'Service fait : ' + o.s + '/100' : J ? 'Faire ton service' : 'Coup de feu : jouer le service'}</b><small>${o ? 'Tu peux rejouer pour battre ton record (' + rec + ')' : J ? POSTS[S.job.post].e + ' ' + POSTS[S.job.post].n + ' · une minute de rush, compte sur ta perf' : 'Une minute pour diriger ton équipe en direct, compte sur le mois'}</small></span></button>`;
+  return `<button class="rushb ${o ? 'done' : ''}" data-a="srv" data-k="${k}"><i>${o ? '✅' : '🔥'}</i><span><b>${o ? 'Journée faite : ' + o.s + '/100' : J ? 'Faire ta journée' : 'Lancer une journée en direct'}</b><small>${o ? 'Tu peux rejouer pour battre ton record (' + rec + ')' : dayTheme(J ? null : unitById(k)).e + ' ' + esc(dayTheme(J ? null : unitById(k)).n) + (J ? ' · compte sur ta perf' : ' · compte sur le mois')}</small></span></button>`;
 }
 const repHtml = L => `<ul class="rep">${L.map(([e, t, s]) => `<li class="${s > 0 ? 'p' : s < 0 ? 'n' : ''}"><i>${e}</i><span>${esc(t)}</span></li>`).join('')}</ul>`;
 function rVue(u) {
   const R = u.rs, L = u.last, n = (R.sp || []).length, op = decOpen(u.id), jail = JAILED();
-  return `<div class="inwrap">${unitInside(u)}</div><p class="cap">${surN(u) ? '❓ Un drôle de visiteur est là. ' : ''}Touche les gens, les clients, le matos${n ? ' et les taches (' + n + ' à nettoyer)' : ''}.</p><div class="inbar"><button data-a="amen" class="${INEDIT ? 'on' : ''}">🛠️ ${INEDIT ? 'Terminer' : 'Aménager'}</button><button data-a="rtab" data-k="matos">🧼 Propreté ${Math.round(u.clean)}</button></div>` +
+  return `${lvBox(u.id)}<p class="cap">${surN(u) ? '❓ Un drôle de visiteur est là. ' : ''}Touche les gens, les clients, le matos${n ? ' et les taches (' + n + ' à nettoyer)' : ''}.</p><div class="inbar">${S.story && !S.story.un.includes('matos') ? '' : `<button data-a="amen">🛠️ Placer mes machines</button>`}<button data-a="rtab" data-k="matos">🧼 Propreté ${Math.round(u.clean)}</button></div>` +
     (jail || u.closed > 0 ? '' : rushBtn(u.id)) +
     card(op ? '⚖️ À trancher ce mois-ci' : '⚖️ Tranché ce mois-ci', decHtml(u.id)) +
     (R.rep && R.rep.length ? card('📋 Le mois dernier dans ton resto', repHtml(R.rep)) : '') +
@@ -67,7 +67,7 @@ const uchBtn = (a, e, l, s, why) => `<button class="act" data-a="${a}" ${why ? '
 // ---------- Clients ----------
 function rCli(u) {
   const R = u.rs;
-  return card('🫶 Les habitués', (R.regs.length ? `<div class="regs">${R.regs.map(g => { const D = REGS[g.k]; return `<button data-a="reg" data-k="${g.k}">${face({id: 'reg' + g.k, n: D.n, g: D.g, e: D.e, age: D.age, mood: 40 + g.rel * 0.55}, 56)}<b>${esc(D.n)}</b><span class="bar"><b style="width:${clamp(g.rel)}%"></b></span>${g.s < 3 && g.at <= S.t ? '<em class="bdg">!</em>' : ''}</button>`; }).join('')}</div>` : '<p class="mut">Pas encore d’habitué. Une bonne note en fait venir.</p>') + '<p class="mut sm">À 75 de fidélité, un habitué ramène du monde tous les mois.</p>') +
+  return card('🫶 Les habitués', (R.regs.length ? `<div class="regs">${R.regs.map(g => { const D = REGS[g.k]; return `<button data-a="reg" data-k="${g.k}">${face({id: 'reg' + g.k, n: D.n, g: D.g, e: D.e, age: D.age, mood: 40 + g.rel * 0.55}, 56)}<b>${esc(D.n)}</b><span class="bar"><b style="width:${clamp(g.rel)}%"></b></span><small>${g.s >= D.s.length ? 'Histoire finie' : 'Histoire ' + g.s + '/' + D.s.length}</small>${g.s < D.s.length && g.at <= S.t ? '<em class="bdg">!</em>' : ''}</button>`; }).join('')}</div>` : '<p class="mut">Pas encore d’habitué. Une bonne note en fait venir.</p>') + '<p class="mut sm">À 75 de fidélité, un habitué ramène du monde tous les mois.</p>') +
     card('💬 Les avis', `<p class="lbl">Note actuelle : <b>${stars(u.R)}</b></p>` + (R.rev.length ? R.rev.map((v, i) => `<div class="rv"><div class="h"><span>${esc(v.n)} · ${agoTxt(v.t)}</span><b>${'★'.repeat(v.s)}${'☆'.repeat(5 - v.s)}</b></div><p>« ${esc(v.x)} »</p>${v.r ? `<p class="an"><b>${esc(v.l)}</b><br>${esc(v.r)}</p>` : `<div class="a">${REVA[v.s >= 4 ? 'p' : 'm'].map((a, j) => `<button data-a="rvr" data-i="${i}" data-o="${j}">${esc(a[0])}</button>`).join('')}</div>`}</div>`).join('') : '<p class="mut">Les premiers avis arrivent à la fin du mois.</p>'));
 }
 // ---------- Soirées ----------

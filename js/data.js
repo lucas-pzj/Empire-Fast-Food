@@ -124,9 +124,20 @@ Object.assign(RIVALS, {
   culvers:{n:'Culver’s', cc:'burger', ctry:'us', u:950, N:78, Q:62, P:1.05, c1:'#003da5', c2:'#ffffff', sp:40, sh:55.02, fr:{ap:180000, fee:50000, k:['drive','resto'], roy:0.09}},
 });
 for (const k in RIVALS) RIVALS[k].ctry = RIVALS[k].ctry || 'fr';
+// que du burger (plus KFC et Popeyes) : les autres ne vivent plus que dans les vieilles parties qui en dépendent
+const OLDB = {};
+for (const k of ['bomino', 'tacozone', 'subwaille', 'wingstop', 'pizzahut', 'tacosavenue', 'pommedepain', 'briochedoree']) { OLDB[k] = RIVALS[k]; delete RIVALS[k]; }
+const BR = k => RIVALS[k] || OLDB[k];
+const brUsed = (o, k) => !!((o.job && o.job.ch === k) || (o.co && (o.co.units.some(u => u.br === k) || (o.co.stakes || {})[k] || (o.co.subs || {})[k])));
+function brSync(o) {
+  for (const k in OLDB) {
+    if (o && brUsed(o, k)) { RIVALS[k] = OLDB[k]; if (o.rivals && !o.rivals[k]) o.rivals[k] = {u: OLDB[k].u, N: OLDB[k].N, Q: OLDB[k].Q, P: OLDB[k].P, sp: OLDB[k].sp, g: 0.001, dead: false}; }
+    else { delete RIVALS[k]; if (o && o.rivals) delete o.rivals[k]; }
+  }
+}
 // enseignes mondiales : on peut y bosser ou prendre leur franchise dans tous les pays
 const GLOBAL_CHAINS = ['macdollar','burgerkong','pft','fiftygars'];
-const JOB_CHAINS = ['macdollar','burgerkong','pft','tacozone','kwik','bomino','subwaille','fiftygars','popeyes','bigfernand','blackwhite','wingstop','pizzahut','tacosavenue','pommedepain','briochedoree','carlsjr','steaknshake','bchef','burgerfries','pny','blend','hank','hollys','memphis','ninkasi'];
+const JOB_CHAINS = ['macdollar','burgerkong','pft','kwik','fiftygars','popeyes','bigfernand','blackwhite','carlsjr','steaknshake','bchef','burgerfries','pny','blend','hank','hollys','memphis','ninkasi'];
 
 // ---------- Carrière salariée ----------
 // s = salaire net mensuel, min = mois d'ancienneté dans le poste précédent, sk = compétence exigée
@@ -386,7 +397,12 @@ const ACH = [
   ['ville1','📍','Ma ville','Dominer une première ville'],
   ['ville8','🗺️','La moitié du pays','Dominer 8 villes de France'],
   ['ville16','🏰','Roi de France','Dominer les 16 villes de France'],
-  ['siege','🛡️','On ne passe pas','Repousser l’attaque d’un rival']
+  ['siege','🛡️','On ne passe pas','Repousser l’attaque d’un rival'],
+  ['archi','🧭','Architecte de cuisine','Atteindre 95 de fluidité en plaçant tes machines'],
+  ['sansfaute','🧘','Zéro fâché','Finir une journée en direct sans perdre un client'],
+  ['deratiseur','🐀','Joueur de flûte','Attraper 5 rats en pleine journée'],
+  ['polyvalent','🧤','Polyvalent, le vrai','Tenir tous les postes dans la même journée'],
+  ['toustemps','🗓️','Par tous les temps','Vivre 10 journées spéciales différentes']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

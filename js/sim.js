@@ -62,7 +62,7 @@ function calcUnit(u, over) {
   const other = 0.075 * ca + K.fx * S.eco.infl * (u.closed > 0 || u.build > 0 ? 0.5 : 1) + (u.xc || 0);
   const maint = 0.012 * ca + (100 - u.eq) * 12 * (K.cap / 15500);
   const mk = u.mk || 0;
-  const deliv = u.delivery ? 0.3 * (b.cc === 'pizza' ? 0.38 : 0.2) * ca : 0;
+  const deliv = u.delivery ? 0.3 * (b.cc === 'pizza' ? 0.38 : 0.2) * ca * (u.yass ? 0.6 : 1) : 0;
   const roy = b.roy * ca;
   const cost = u.build > 0 ? rent + K.fx * S.eco.infl * 0.5 : food + staff + rent + other + maint + mk + deliv + roy;
   return {D, cap, served, load, speed, ticket, ca, food, staff, rent, other, maint, mk, deliv, roy, cost, ebe: ca - cost, N, Q: Qv, P, need, M};

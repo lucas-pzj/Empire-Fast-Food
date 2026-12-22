@@ -211,7 +211,7 @@ function snitch() {
   const t = leaveMil(); m.hit = 12; logm('🐀 Tu as balancé tout le milieu.');
   return mok('Tu signes 40 pages d’aveux et tu es libre. ' + t + ' Un contrat est posé sur ta tête pendant un an.', {stress: 20, heat: -40, res: -200});
 }
-function defPower() { const t = S.mil.trial; return Math.round(22 + (S.crime.lawyer ? 20 : 0) + (S.mil.elu ? 14 : 0) + t.def + S.rep * 0.12 - S.crime.record * 5); }
+function defPower() { const t = S.mil.trial; return Math.round(22 + (S.crime.lawyer ? 20 : hasLaw() ? 12 : 0) + (S.mil.elu ? 14 : 0) + t.def + S.rep * 0.12 - S.crime.record * 5); }
 const winP = () => clamp((defPower() - S.mil.trial.str * 0.55 + 28) / 100, 0.04, 0.88);
 const hasTrial = () => S.mil.trial ? true : 'Pas de procès en vue';
 act('defense', {l: 'Préparer ta défense', d: 'Relire le dossier, trouver les failles', max: 2, ok: hasTrial, f: () => { S.mil.trial.def += 7; return ok('Tu as trouvé une date qui ne colle pas.', {stress: 3, skill: 1}); }});
@@ -346,7 +346,7 @@ function stageModal(i) {
   return w({e: '🔦', big: true, title: 'Perquisition', text: `<p>Ils frappent. Il y a ${fmt(m.sale)} en liquide chez toi.${m.flic ? ' Ton ami au commissariat t’a prévenu dix minutes avant.' : ''}</p>`, choices: [
     {l: 'Cacher l’argent en urgence', f: () => { if (chance(m.flic ? 0.8 : 0.45)) return mok('Ils repartent avec trois sachets de ketchup.', {dos: -12, stress: 10}); const a = lose(0.7); return mok('Ils trouvent la cachette : ' + fmt(a) + ' saisis.', {dos: 8, stress: 14}); }},
     {l: 'Coopérer', f: () => { const a = lose(0.5); return mok('Ils saisissent ' + fmt(a) + ' et repartent presque polis.', {dos: -18, stress: 6}); }},
-    {l: 'Laisser ton avocat gérer', dis: S.crime.lawyer ? false : 'Tu n’as pas d’avocat attitré', f: () => { const a = lose(0.2); return mok('Vice de forme sur le mandat. ' + (a ? fmt(a) + ' saisis seulement.' : 'Ils repartent les mains vides.'), {dos: -14}); }}]});
+    {l: 'Laisser ton avocat gérer', dis: hasLaw() ? false : 'Tu n’as pas d’avocat attitré', f: () => { const a = lose(0.2); return mok('Vice de forme sur le mandat. ' + (a ? fmt(a) + ' saisis seulement.' : 'Ils repartent les mains vides.'), {dos: -14}); }}]});
 }
 
 // ---------- Le mois du milieu ----------

@@ -82,7 +82,7 @@ function tabTeam() {
 // ---------- Salarié : le poste et le service ----------
 function jobPostHtml() {
   const j = S.job, sk = jsk(), can = canPickPost(), lead = j.rank >= 3 && j.rank <= 6;
-  return `<div class="inwrap">${jobInside()}</div><p class="cap">${j.sur && !j.sur.d ? '❓ Un drôle de visiteur est là. ' : 'Ton resto, en plein service. '}Touche tes collègues pour leur parler.</p>${JAILED() ? '' : rushBtn('job')}` +
+  return `${lvBox('job')}<p class="cap">${j.sur && !j.sur.d ? '❓ Un drôle de visiteur est là. ' : 'Ton resto, en plein service. '}Touche tes collègues pour leur parler.</p>${JAILED() ? '' : rushBtn('job')}` +
     card(decOpen('job') ? '⚖️ À trancher ce mois-ci' : '⚖️ Tranché ce mois-ci', decHtml('job')) +
     card('🎽 Ton poste', (can ? '' : '<p class="bad sm">Le manager choisit pour toi (relation de 38 requise). Fais-toi bien voir ou demande un aménagement.</p>') + `<div class="posts">${jobPosts().map(k => `<button data-a="jpost" data-k="${k}" class="${j.post === k ? 'mei' : ''}" ${can || j.post === k ? '' : 'disabled'}><b>${POSTS[k].e}</b><span>${postN(k, RIVALS[j.ch].cc)}</span><span class="fit"><b style="width:${clamp(sk[k])}%;background:${barC(sk[k])}"></b></span></button>`).join('')}</div><p class="mut sm"><b>${POSTS[j.post].n}</b> (${Math.round(sk[j.post])}/100) : ${PEFF[j.post]}.</p>`);
 }

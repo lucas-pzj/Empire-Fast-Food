@@ -3,6 +3,7 @@
 const BARON = {n: 'Noblesse Burger', cc: 'burger', ctry: 'fr', u: 212, N: 72, Q: 48, P: 1, c1: '#1d2a4a', c2: '#e6c15a', sp: 34, sh: 9, fr: {ap: 9e9, fee: 0, k: ['resto'], roy: 0.09}};
 // la chaîne inventée n'existe que pendant l'histoire : la partie normale ne la voit jamais
 function sgSync() {
+  brSync(S);
   if (S && S.story) { RIVALS.baron = BARON; if (!S.rivals.baron) S.rivals.baron = {u: 212, N: 72, Q: 48, P: 1, sp: 34, g: 0, dead: false}; }
   else { if (RIVALS.baron) delete RIVALS.baron; if (S && S.rivals && S.rivals.baron) delete S.rivals.baron; }
 }
@@ -62,7 +63,7 @@ const CPK = 'empire-fastfood-story-cp-', ENDK = 'empire-fastfood-story-ends';
 function sgEnds() { try { return JSON.parse(localStorage.getItem(ENDK) || '[]'); } catch (e) { return []; } }
 function sgEndSave(k) { const L = sgEnds(); if (!L.includes(k)) L.push(k); try { localStorage.setItem(ENDK, JSON.stringify(L)); } catch (e) {} }
 function sgNew(o) {
-  baseState({ctry: 'fr', name: o.name || 'Alex', sur: o.sur || 'Moreau', start: 'story'}); S.look = +(o.look || 0); S.age = 24; S.cash = 400; S.skill = 22; S.home = 'studio'; S.flags.maj3 = S.flags.maj4 = S.flags.maj5 = 1; S.news = null;
+  baseState({ctry: 'fr', name: o.name || 'Alex', sur: o.sur || 'Moreau', start: 'story'}); S.look = +(o.look || 0); S.age = 24; S.cash = 400; S.skill = 22; S.home = 'studio'; S.flags.maj3 = S.flags.maj4 = S.flags.maj5 = S.flags.maj6 = 1; S.news = null;
   S.story = {v: 1, ch: 1, b: 0, lg: o.lg === 'h' ? 'h' : 'f', val: {daron: 70, sami: 65, jacky: 40, lila: 50, perrin: 45, mario: 40, bruno: 35, paul: 65, moussa: 40, love: 30, droit: 60}, f: {}, inv: [], clue: [], debt: 48000, due: 0, eve: 0, evd: {}, g: {}, wear: {}, met: [], un: [], sms: {}, truck: '', rest: '', bonbon: 0, sugar: 0, sk: {}, end: null, over: 0};
   sgSync(); sgPlace({kind: 'snack', loc: 'etud', name: 'Chez Dany', N: 17, clean: 42, eq: 47, R: 2.9, mor: 48, cash: 1300, rk: 0.4, xc: 4300, inv: 20000, crew: ['jacky', 'sami', 'lila']}); S.tab = 'home'; sgCp(); return S;
 }

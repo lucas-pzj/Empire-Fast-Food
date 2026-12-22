@@ -16,7 +16,7 @@ function LIVE_H() {
     medi: d => open1(mediModal(d.x, d.y)), meet: d => open1(meetModal(d.id)), eom: d => open1(eomModal(unitById(d.id))),
     post: d => open1(postModal(d.u, d.k)), plan: d => { const u = unitById(d.u); if (u) u.plan = d.k; done(); }, jpost: d => { S.job.post = d.k; done(); }, cvs: d => open1(cvModal(unitById(d.id))), recm: d => open1(recruitModal(d.id)),
     // resto
-    rtab: d => { RSUB = d.k; render(); subTop(); }, amen: () => { INEDIT = !INEDIT; render(); },
+    rtab: d => { RSUB = d.k; render(); subTop(); }, amen: () => edOpen(curU()), lvbig: () => { LVB.big = !LVB.big; render(true); },
     in: d => { const i = d.k.indexOf(':'), t = i < 0 ? d.k : d.k.slice(0, i), v = d.k.slice(i + 1), u = viewU(); if (t === 'p') return open1(personModal(v)); if (t === 'c') return toast(custSay(u, +v)); if (t === 's') return open1(surModal(u)); if (t === 'r') { open1(regModal(u, v)); return; }
       if (t === 'me') { if (u && u.closed > 0) return toast('Le resto est fermé. Tu fais les vitres.'); return svcOpen(u ? u.id : 'job'); }
       if (t === 'e') { if (!u) return toast(eqToast[v] || 'Rien à signaler.'); if (v === 'menu') { RSUB = 'carte'; render(); subTop(); return; } if (EQS[v]) open1(eqModal(u, v)); } },

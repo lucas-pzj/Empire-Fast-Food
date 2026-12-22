@@ -381,7 +381,7 @@ function render(keepModal) {
   if (!S.story) wake(); const tabs = (S.story ? sgNav() : navItems()).map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
   const sg = S.story, body = (sg ? {home: sgHome, work: sgWork, team: tabTeam, cast: sgCast, plus: sgPlus} : {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus})[S.tab]();
   app.innerHTML = `<div class="scroller">${sg ? sgHeader() : vu ? unitHeader(vu) : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + (sg ? sgDock() : dockHtml());
-  typo(app); tapFix(app);
+  typo(app); tapFix(app); lvAttach();
   scroller().scrollTop = y;
   if (!keepModal) showModal();
 }
@@ -395,7 +395,12 @@ function wake() {
   if (!S.flags.maj3) { S.flags.maj3 = S.flags.maj4 = 1; if (S.t > 0 && !Q.length) Q.push(majModal()); }
   if (!S.flags.maj4) { S.flags.maj4 = 1; if (S.t > 0 && !Q.length) Q.push(maj4Modal()); }
   if (!S.flags.maj5 && S.t > 0 && !Q.length) { S.flags.maj5 = 1; Q.push(maj5Modal()); }
+  if (!S.flags.maj6 && !S.story && !Q.length && (S.job || (S.co && S.co.units.some(u => !(u.build > 0) && !(u.closed > 0)))) && !JAILED()) { S.flags.maj6 = 1; if (S.t > 0) Q.push(maj6Modal()); }
 }
+const maj6Modal = () => {
+  const u = S.co && S.co.units.find(x => !(x.build > 0) && !(x.closed > 0)); let im = ''; try { im = lvSnap(u); } catch (e) { im = ''; }
+  return {e: '👨‍🍳', cat: 'sys', title: 'Ta cuisine est vivante', text: `${im ? `<img class="lvsn" src="${im}" alt="Ton resto en plein service">` : ''}<ul class="mjl"><li><i>👀</i><span><b>Ton resto tourne en vrai</b>Les clients font la queue, ton équipe cuisine, et tes vrais burgers sortent.</span></li><li><i>🔥</i><span><b>Une journée en direct</b>De 11 h à 23 h. Prends un poste quand tu veux. Et surveille les rats.</span></li><li><i>🛠️</i><span><b>Placer tes machines</b>${u ? 'Moins ton équipe marche, plus tu sers de monde.' : 'Dès que tu auras ton propre resto.'}</span></li><li><i>🫶</i><span><b>9 nouveaux habitués</b>Et 28 événements, dont pas mal de galères.</span></li></ul>`, choices: [{l: '👀 Aller voir', f: () => { if (u) openUnit(u.id); else S.tab = 'work'; render(); toTop(); return null; }}, {l: 'Plus tard'}]};
+};
 const maj5Modal = () => ({e: '📖', cat: 'sys', title: 'Le mode histoire est là', text: `<div class="sgban">${sgBan(['snack'])}<div><small>Cinq chapitres, plusieurs fins</small><h2>La Sauce du daron</h2></div></div><p>Ton père s’effondre en plein service. Son snack croule sous les dettes. Et sa recette, elle, vaut de l’or.</p><p class="mut sm">L’histoire a sa propre sauvegarde. Ta partie en cours ne bouge pas.</p>`, choices: [{l: '📖 Commencer l’histoire', f: () => { H.sgnew(); return null; }}, {l: 'Plus tard', s: 'Elle t’attend dans l’onglet Plus et sur l’écran titre'}]});
 const maj4Modal = () => ({e: '🗺️', cat: 'sys', title: 'La carte est là', text: '<p>Dans l’onglet Empire, tu as maintenant une vraie carte. Tes restos sont des points, et chaque ville prend la couleur de celui qui la tient.</p><ul class="maj"><li><b>Touche une ville</b> pour voir qui domine, ce qu’il te manque, et ouvrir un resto directement dedans.</li><li><b>Une ville à toi</b> remplit mieux tes restos : +5 % de clients.</li><li><b>Tes rivaux contre-attaquent</b> : à toi de riposter.</li></ul>', choices: [{l: '🗺️ Voir la carte', f: () => { S.tab = 'empire'; S.rv = null; toTop(); return null; }}, {l: 'Plus tard'}]});
 function majModal() {

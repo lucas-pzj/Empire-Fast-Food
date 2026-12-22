@@ -40,6 +40,8 @@ function ach(k) {
 }
 function pushModal(m) { if (m) Q.push(m); }
 function infl() { return S.eco.infl; }
+// un vrai avocat, ou un habitué qui te défend gratis
+const hasLaw = () => !!(S.crime.lawyer || S.flags.nour || S.flags.gontran);
 
 // ---------- Personnages ----------
 // dans l'histoire, personne ne porte le prénom d'un personnage déjà pris
@@ -165,7 +167,7 @@ function startJob(chain, rank) {
   S.xp.best = Math.max(S.xp.best, rank || 0); jobInit();
 }
 function newGame(o) {
-  delete RIVALS.baron; baseState(o);
+  delete RIVALS.baron; brSync(null); baseState(o);
   if (o.start === 'equipier') {
     S.age = 18; S.cash = 350; S.skill = 6; S.rep = 4;
     startJob(o.chain || 'macdollar', 0);
@@ -192,7 +194,7 @@ function newGame(o) {
   }
   // l'équipe de départ (persos récurrents)
   if (S.co) visit(S.co.units[0]);
-  S.flags.maj3 = S.flags.maj4 = S.flags.maj5 = 1; S.yearStart = netWorth();
+  S.flags.maj3 = S.flags.maj4 = S.flags.maj5 = S.flags.maj6 = 1; S.yearStart = netWorth();
   S.news = {d: dateStr(), t: 'Le marché du fast-food français pèse plus de 24 milliards d’euros. Il reste de la place pour un nouveau roi.'};
   S.hist.nw.push(Math.round(netWorth()));
   return S;
@@ -207,6 +209,7 @@ function ensure(o) {
   o.mil = ensureMil(o.mil);
   if (!o.ctry) o.ctry = 'fr'; if (o.co && o.co.brand && !o.co.brand.ctry) o.co.brand.ctry = 'fr';
   if (!o.story) delete o.rivals.baron;
+  brSync(o); if (o.co) for (const u of o.co.units || []) if (u.rs && u.rs.face && !RIVALS[u.rs.face.k] && u.rs.face.k !== 'baron') u.rs.face = null;
   for (const k in RIVALS) if (!o.rivals[k] && (k !== 'baron' || o.story)) o.rivals[k] = {u: RIVALS[k].u, N: RIVALS[k].N, Q: RIVALS[k].Q, P: RIVALS[k].P, sp: RIVALS[k].sp, g: 0.001, dead: false};
   if (o.co) { o.co = Object.assign(newCompanyShape(), o.co); for (const u of o.co.units) { u.hist = u.hist || []; } }
   return o;
@@ -222,8 +225,8 @@ const sjson = () => typeof SC !== 'undefined' && SC && SC.snap ? SC.snap : JSON.
 function summary(o) {
   if (!o) return null;
   let nw = 0; const prev = S; try { S = o; nw = netWorth(); } catch (e) {} S = prev;
-  const status = o.co && o.co.units.length ? (o.co.brand ? o.co.brand.name : RIVALS[o.co.units[0].br].n) + ' · ' + o.co.units.length + ' resto' + (o.co.units.length > 1 ? 's' : '') :
-    o.job ? rankName(o.job.ch, o.job.rank, o.ctry) + ' chez ' + RIVALS[o.job.ch].n : 'Sans emploi';
+  const status = o.co && o.co.units.length ? (o.co.brand ? o.co.brand.name : BR(o.co.units[0].br).n) + ' · ' + o.co.units.length + ' resto' + (o.co.units.length > 1 ? 's' : '') :
+    o.job ? rankName(o.job.ch, o.job.rank, o.ctry) + ' chez ' + BR(o.job.ch).n : 'Sans emploi';
   return {name: o.name + ' ' + o.sur, age: o.age, date: cap1(MOIS[o.m]) + ' ' + o.y, nw, status, savedAt: o.savedAt || 0, over: !!o.over, gen: o.gen || 1};
 }
 function localRead(n) { try { const t = localStorage.getItem(SKEY(n)); return t ? ensure(JSON.parse(t)) : null; } catch (e) { return null; } }
