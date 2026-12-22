@@ -98,7 +98,9 @@ function rEval(r) {
 }
 // coût de référence = la carte de départ, qui est donc neutre
 const REFC = {}, refCost = cc => REFC[cc] || (REFC[cc] = avg(defaultMenu(cc).map(rCost)));
-const advPrice = (r, cc) => Math.round((rCost(r) * 2.4 + CONCEPTS[cc].t * 0.28) * (1 + ((r.s || 55) - 55) / 260) * S.eco.infl * 10) / 10;
+const advRaw = (r, cc) => (rCost(r) * 2.4 + CONCEPTS[cc].t * 0.28) * (1 + ((r.s || 55) - 55) / 260);
+const advPrice = (r, cc) => Math.round(advRaw(r, cc) * S.eco.infl * 10) / 10;
+const REFP = {}, refPrice = cc => REFP[cc] || (REFP[cc] = avg(defaultMenu(cc).map(r => advRaw(r, cc))));
 function dishName(cc) { return (DISHN[cc] || DISHN.burger)[0] + ' ' + pick(NAMEW); }
 function defaultMenu(cc) {
   const mk = (n, base, prot, from, sauce, ext) => ({id: uid(), n, base, prot, from, sauce, ext, m: 1});
@@ -107,11 +109,13 @@ function defaultMenu(cc) {
   for (const r of L) r.s = rEval(r).s; return L;
 }
 function menuOf(b) { b = b || S.co.brand; if (!b.menu) b.menu = defaultMenu(b.cc); return b.menu; }
+// une création finit par lasser : la retoucher la relance (les classiques de départ, eux, ne lassent jamais)
+const effS = r => r.t == null ? r.s : r.s - clamp((S.t - r.t - 10) * 0.35, 0, 14);
 function menuMods() {
   const b = S.co && S.co.brand; if (!b || !b.menu || !b.menu.length) return null;
-  let W2 = 0, s = 0, m = 0, c = 0; const ref = refCost(b.cc); for (const r of b.menu) { const w = Math.pow(r.s / 55, 2) * Math.pow(r.m || 1, -1.7) * (b.sig === r.id ? 1.4 : 1); r.w = w; W2 += w; s += w * r.s; m += w * (r.m || 1); c += w * rCost(r); }
-  s /= W2; m /= W2; c /= W2; for (const r of b.menu) r.w /= W2; const n = b.menu.length;
-  return {s, m, c, n, q: clamp((s - 57) * 0.13, -5, 5.5), dem: clamp(1 + (s - 57) * 0.0022 + (n >= 4 ? 0.012 : n < 3 ? -0.03 : 0), 0.9, 1.1) * Math.pow(m, -0.95), tick: 1 + 0.62 * (m - 1), food: 1 + 0.45 * (clamp(c / ref, 0.6, 2) - 1), cap: n > 6 ? 1 - 0.012 * (n - 6) : 1};
+  let W2 = 0, s = 0, m = 0, c = 0, p = 0; const ref = refCost(b.cc); for (const r of b.menu) { const es = effS(r), w = Math.pow(es / 55, 2) * Math.pow(r.m || 1, -1.7) * (b.sig === r.id ? 1.4 : 1); r.w = w; W2 += w; s += w * es; m += w * (r.m || 1); c += w * rCost(r); p += w * advRaw(r, b.cc) * (r.m || 1); }
+  s /= W2; m /= W2; c /= W2; p = clamp(p / W2 / refPrice(b.cc), 0.6, 2.2); for (const r of b.menu) r.w /= W2; const n = b.menu.length;
+  return {s, m, c, n, q: clamp((s - 57) * 0.13, -5, 5.5), dem: clamp(1 + (s - 60) * 0.004 + (n >= 4 ? 0.012 : n < 3 ? -0.03 : 0), 0.85, 1.17) * Math.pow(p, -0.55) * Math.pow(m, -0.5 + clamp((s - 57) * 0.006, -0.15, 0.2)) * Math.exp(-0.6 * Math.log(m) * Math.log(m)), tick: 1 + 0.45 * (p - 1), food: 1 + 0.45 * (clamp(c / ref, 0.6, 2) - 1), cap: n > 6 ? 1 - 0.012 * (n - 6) : 1};
 }
 // ---------- Dessin du plat ----------
 function layer(sh, y, col, x, w) {
@@ -182,10 +186,10 @@ function rbSave() {
 }
 function dishModal(id) {
   const b = S.co.brand, r = menuOf().find(x => x.id === id); if (!r) return null; const adv = advPrice(r, b.cc); menuMods();
-  return {e: '🍔', cat: 'resto', title: r.n, text: `<div class="rbtop">${dishSvg(r, b.cc, 180)}</div><div class="plan"><div><span>Note des testeurs</span><b>${r.s}/100</b></div><div><span>Part des ventes</span><b>${Math.round((r.w || 0) * 100)} %</b></div><div><span>Coût des ingrédients</span><b>${NFE.format(rCost(r) * S.eco.infl)} €</b></div><div><span>Prix à la carte</span><b>${NFE.format(adv * (r.m || 1))} €</b></div></div><p class="mut sm">${allIng(r).map(k => ING[k].n).join(' · ')}</p><h4>Prix</h4><div class="seg">${[0.85, 1, 1.15, 1.3, 1.5].map(m => `<button data-a="dprice" data-id="${r.id}" data-v="${m}" class="${(r.m || 1) === m ? 'on' : ''}">${NFE.format(adv * m)} €</button>`).join('')}</div><p class="mut sm">Prix conseillé : ${NFE.format(adv)} €. Plus cher, ça rapporte plus par client, mais il en part moins.</p>`, re: () => dishModal(id), choices: [
+  return {e: '🍔', cat: 'resto', title: r.n, text: `<div class="rbtop">${dishSvg(r, b.cc, 180)}</div><div class="plan"><div><span>Note des testeurs</span><b>${r.s}/100</b></div>${effS(r) < r.s ? `<div><span>Attrait aujourd’hui</span><b class="bad">${Math.round(effS(r))}/100</b></div>` : ''}<div><span>Part des ventes</span><b>${Math.round((r.w || 0) * 100)} %</b></div><div><span>Coût des ingrédients</span><b>${NFE.format(rCost(r) * S.eco.infl)} €</b></div><div><span>Prix à la carte</span><b>${NFE.format(adv * (r.m || 1))} €</b></div></div><p class="mut sm">${allIng(r).map(k => ING[k].n).join(' · ')}</p><h4>Prix</h4><div class="seg">${[0.85, 1, 1.15, 1.3, 1.5].map(m => `<button data-a="dprice" data-id="${r.id}" data-v="${m}" class="${(r.m || 1) === m ? 'on' : ''}">${NFE.format(adv * m)} €</button>`).join('')}</div><p class="mut sm">Prix conseillé : ${NFE.format(adv)} €. Plus cher : plus de marge par plat, mais moins de clients. Un très bon plat supporte mieux une hausse.</p>${effS(r) < r.s - 2 ? '<p class="bad sm">🥱 Les clients commencent à s’en lasser. Retouche-la pour la relancer.</p>' : ''}`, re: () => dishModal(id), choices: [
     {l: b.sig === r.id ? '⭐ C’est ton plat signature' : '⭐ En faire ton plat signature', s: 'Mis en avant partout', dis: b.sig === r.id ? ' ' : false, f: () => { b.sig = r.id; return 'keep'; }}, {l: '✏️ Retoucher la recette', f: () => rbStart(r)}, {l: '🗑️ Retirer de la carte', dis: menuOf().length <= 1 ? 'Il te faut au moins un plat' : false, f: () => { b.menu = b.menu.filter(x => x !== r); if (b.sig === r.id) b.sig = null; return '« ' + r.n + ' » quitte la carte.'; }}, {l: 'Fermer'}]};
 }
 function menuHtml() {
   const b = S.co.brand, L = menuOf(), m = menuMods(), T = trendNow();
-  return `<div class="kpis">${kpi('Qualité de ta carte', Math.round(m.s) + '/100')}${kpi('Coût moyen', NFE.format(m.c * S.eco.infl) + ' €')}</div><p class="mut sm">Tendance du moment : <b>${T[1]}</b>. Entre 4 et 6 plats, c’est l’idéal.</p><div class="dishes">${L.map(r => `<button data-a="dish" data-id="${r.id}">${dishSvg(r, b.cc, 104)}<b>${b.sig === r.id ? '⭐ ' : ''}${esc(r.n)}</b><small>${r.s}/100 · ${NFE.format(advPrice(r, b.cc) * (r.m || 1))} €</small></button>`).join('')}<button class="add" data-a="newdish" ${L.length >= 8 ? 'disabled' : ''}><i>＋</i><b>Nouvelle recette</b></button></div>`;
+  return `<div class="kpis">${kpi('Qualité de ta carte', Math.round(m.s) + '/100')}${kpi('Coût moyen', NFE.format(m.c * S.eco.infl) + ' €')}</div><p class="mut sm">Tendance du moment : <b>${T[1]}</b>. Entre 4 et 6 plats, c’est l’idéal.</p><div class="dishes">${L.map(r => `<button data-a="dish" data-id="${r.id}">${dishSvg(r, b.cc, 104)}<b>${b.sig === r.id ? '⭐ ' : ''}${esc(r.n)}</b><small>${effS(r) < r.s - 2 ? '🥱 ' : ''}${Math.round(effS(r))}/100 · ${NFE.format(advPrice(r, b.cc) * (r.m || 1))} €</small></button>`).join('')}<button class="add" data-a="newdish" ${L.length >= 8 ? 'disabled' : ''}><i>＋</i><b>Nouvelle recette</b></button></div>`;
 }

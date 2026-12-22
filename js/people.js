@@ -103,10 +103,10 @@ function jobPosts() { const R = S.job && RIVALS[S.job.ch]; return R && R.fr.k.in
 function freshPerson(role, o, team) {
   let p; for (let i = 0; i < 8; i++) { p = mkPerson(role, Object.assign({trait: pick(TRAITS).k, age: chance(0.8) ? ri(18, 32) : ri(33, 56)}, o)); if (!(team || []).some(x => first(x) === first(p))) break; delete S.ppl[p.id]; p = null; }
   p = p || mkPerson(role, Object.assign({trait: pick(TRAITS).k, age: ri(18, 32)}, o));
-  return vivify(p);
+  return uniq(team || [], vivify(p));
 }
 // liens de départ entre collègues
-function knit(team) { for (let i = 0; i < team.length; i++) for (let j = i + 1; j < team.length; j++) if (bondOf(team[i], team[j]) === 0) setBond(team[i], team[j], ri(-35, 55)); }
+function knit(team) { uniq(team); for (let i = 0; i < team.length; i++) for (let j = i + 1; j < team.length; j++) if (bondOf(team[i], team[j]) === 0) setBond(team[i], team[j], ri(-35, 55)); }
 
 // ---------- Efficacité d'une équipe à ses postes ----------
 const EXTRA = 44;   // niveau d'un renfort anonyme
@@ -122,27 +122,53 @@ function autoPosts(posts, team) {
 // ---------- Visages dessinés ----------
 const SKIN = {'\u{1F3FB}': '#f7d9c0', '\u{1F3FC}': '#efc6a1', '\u{1F3FD}': '#d19c6e', '\u{1F3FE}': '#9c6643', '\u{1F3FF}': '#6e462e'};
 const BGS = ['#ffd58a', '#a9d8ff', '#ffc2b5', '#c9e8b4', '#d9c8ff', '#ffe08a', '#b6ece0', '#ffcfe3'];
+// tout ce qui rend une tête unique ; p.fs change le tirage quand deux collègues se ressemblent trop
+function faceBits(p) {
+  const id = (p.id || p.n) + (p.fs || ''), h = hsh(id), z = hsh('z' + id), m = /[\u{1F3FB}-\u{1F3FF}]/u.exec(p.e || ''), tone = m ? m[0] : '\u{1F3FC}', dark = /[\u{1F3FE}\u{1F3FF}]/u.test(tone), light = /[\u{1F3FB}\u{1F3FC}]/u.test(tone) && !!m;
+  const f = p.g === 'f', age = p.age || 25, st = (h >>> 7) % 6, full = !f && (h >>> 11) % 4 === 0;
+  return {h, z, f, st, sk: SKIN[tone], bg: BGS[h % BGS.length],
+    hc: age > 52 ? '#a9a4a0' : /👱/u.test(p.e || '') ? '#e0b24f' : /🦰/u.test(p.e || '') ? '#b9552b' : dark ? '#211815' : light ? ['#2b1d18', '#5a3823', '#8a5a33', '#3b2a22', '#d3a54c'][h % 5] : ['#1f1715', '#3a251b', '#2b1d18'][h % 3],
+    beard: f || age < 20 ? '' : full ? 'full' : ['mous', 'goat', 'stub', '', '', '', ''][(z >>> 3) % 7],
+    long: !f && st !== 1 && st !== 5 && z % 6 === 0, bangs: f && (z >>> 15) % 3 === 0,
+    gl: (h >>> 14) % 5 === 0, frk: light && (z >>> 7) % 5 === 0, ear: (z >>> 11) % (f ? 3 : 7) === 0, cap: ['back', 'visor', '', '', '', ''][(z >>> 19) % 6], old: age > 46};
+}
+const faceSig = p => { const x = faceBits(p); return [p.g, x.sk, x.f ? ([0, 1, 5].includes(x.st) ? 'l' : x.st) + (x.bangs ? 'b' : '') : x.long ? 'L' : x.st, x.beard, x.gl].join(); };
+// pas de sosies dans la même équipe
+function uniq(T, p) { const list = p ? [p] : T; for (const q of list) for (let i = 0; i < 14 && T.some(x => x !== q && x.id !== q.id && (p || T.indexOf(x) < T.indexOf(q)) && faceSig(x) === faceSig(q)); i++) q.fs = (q.fs || 0) + 1; return p || T; }
 // dessin dans une boîte 48×48 ; o.cap couleur de casquette, o.top couleur du t-shirt
 function faceIn(p, o) {
-  o = o || {}; const h = hsh(p.id || p.n), m = /[\u{1F3FB}-\u{1F3FF}]/u.exec(p.e || ''), sk = SKIN[m ? m[0] : '\u{1F3FC}'], dark = m && /[\u{1F3FE}\u{1F3FF}]/u.test(m[0]), light = m && /[\u{1F3FB}\u{1F3FC}]/u.test(m[0]);
-  const hc = (p.age || 25) > 52 ? '#a9a4a0' : /👱/u.test(p.e || '') ? '#e0b24f' : /🦰/u.test(p.e || '') ? '#b9552b' : dark ? '#211815' : light ? ['#2b1d18', '#5a3823', '#8a5a33', '#3b2a22', '#d3a54c'][h % 5] : ['#1f1715', '#3a251b', '#2b1d18'][h % 3];
-  const mood = o.mood != null ? o.mood : p.mood == null ? 60 : p.mood, top = o.top || ['#3b82c4', '#2f9e6a', '#7a4bd1', '#d6457f', '#e0701a', '#4a4a4a'][(h >>> 4) % 6], f = p.g === 'f', st = (h >>> 7) % 6;
+  o = o || {}; const x = faceBits(p), {h, f, st, sk, hc} = x;
+  const mood = o.mood != null ? o.mood : p.mood == null ? 60 : p.mood, top = o.top || ['#3b82c4', '#2f9e6a', '#7a4bd1', '#d6457f', '#e0701a', '#4a4a4a'][(h >>> 4) % 6];
   let s = '';
   if (f) s += [`<path d="M11 24c-1-14 27-14 26 0l2 15H9z" fill="${hc}"/>`, `<path d="M12 24c-1-13 25-13 24 0v9H12z" fill="${hc}"/>`, `<circle cx="24" cy="7" r="5.5" fill="${hc}"/>`, `<path d="M34 14c9 2 7 16 3 22l-5-9z" fill="${hc}"/>`, `<circle cx="13" cy="20" r="7" fill="${hc}"/><circle cx="35" cy="20" r="7" fill="${hc}"/><circle cx="14" cy="29" r="5.5" fill="${hc}"/><circle cx="34" cy="29" r="5.5" fill="${hc}"/>`, `<path d="M11 24c-1-14 27-14 26 0l1 11H10z" fill="${hc}"/>`][st];
+  else if (x.long) s += `<path d="M12.4 19c-1.8 8-1.4 13 .2 16.5h22.8c1.6-3.5 2-8.5.2-16.5z" fill="${hc}"/>`;
   s += `<path d="M7 48c0-9 7-12 17-12s17 3 17 12z" fill="${top}"/><rect x="20" y="31" width="8" height="8" rx="3" fill="${sk}"/><path d="M20 36q4 3 8 0v1.5q-4 3-8 0z" fill="rgba(0,0,0,.12)"/>`;
   s += `<ellipse cx="24" cy="23" rx="10.5" ry="12" fill="${sk}"/><circle cx="13.6" cy="24" r="2.2" fill="${sk}"/><circle cx="34.4" cy="24" r="2.2" fill="${sk}"/>`;
-  if (!f && (h >>> 11) % 4 === 0) s += `<path d="M13.6 24c0 14 20.8 14 20.8 0-1 5-4 4.5-6 4.5h-8.8c-2 0-5 .5-6-4.5z" fill="${hc}" opacity=".92"/>`;
-  if (o.cap) s += `<path d="M12.5 17c0-12 23-12 23 0z" fill="${o.cap}"/><rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="rgba(0,0,0,.28)"/><path d="M12.5 17c0-12 23-12 23 0z" fill="none" stroke="rgba(255,255,255,.25)"/>`;
-  else s += f ? `<path d="M13 21c0-13 22-13 22 0-3-5-6-6.5-11-6.5S16 16 13 21z" fill="${hc}"/>` : [`<path d="M13 20c-1-13 23-13 22 0-2-5-5-6-11-6s-9 1-11 6z" fill="${hc}"/>`, `<path d="M13.5 18c1-9 20-9 21 0-3-3-18-3-21 0z" fill="${hc}" opacity=".85"/>`, `<g fill="${hc}"><circle cx="16" cy="14" r="4.5"/><circle cx="21" cy="11" r="5"/><circle cx="27" cy="11" r="5"/><circle cx="32" cy="14" r="4.5"/></g>`, `<path d="M13 19c-1-14 24-13 22 1-1-4-3-6-6-6-6 3-13 1-16 5z" fill="${hc}"/>`, `<path d="M14 17c2-9 18-9 20 0-6-2-14-2-20 0z" fill="${hc}"/><path d="M17 12q7-11 14 0z" fill="${hc}"/>`, ''][st];
+  if (x.ear) s += `<circle cx="13.2" cy="27" r="1.2" fill="#f4c531" stroke="#a87b0c" stroke-width=".4"/>` + (f ? `<circle cx="34.8" cy="27" r="1.2" fill="#f4c531" stroke="#a87b0c" stroke-width=".4"/>` : '');
+  // ce qui dépasse sur les côtés, même sous une casquette
+  if (!f) s += [`<path d="M13.3 16.5v7l1.9-1.6.7-5.4zM34.7 16.5v7l-1.9-1.6-.7-5.4z" fill="${hc}"/>`, `<path d="M13.4 16.5v5.5l1.5-1 .5-4.5zM34.6 16.5v5.5l-1.5-1-.5-4.5z" fill="${hc}" opacity=".45"/>`, `<g fill="${hc}"><circle cx="13.3" cy="18.3" r="2.9"/><circle cx="12.9" cy="22" r="2.3"/><circle cx="34.7" cy="18.3" r="2.9"/><circle cx="35.1" cy="22" r="2.3"/></g>`, `<path d="M14.3 16v2.4q2.3 3.5 5 .9 1.9 2.6 4.3.3 2.2 2.3 4.5-.1 3 2.4 5.6-1.1V16z" fill="${hc}"/>`, `<path d="M13.3 16.5v11.7l2.3 1.6.4-13.3zM34.7 16.5v11.7l-2.3 1.6-.4-13.3z" fill="${hc}"/>`, ''][st];
+  else if (x.bangs) s += `<path d="M13.8 16v4.2q3.7 1.6 6.2 0 4 2 8 0 3.3 1.6 6.2 0V16z" fill="${hc}"/>`;
+  if (x.beard === 'full') s += `<path d="M13.6 24c0 14 20.8 14 20.8 0-1 5-4 4.5-6 4.5h-8.8c-2 0-5 .5-6-4.5z" fill="${hc}" opacity=".92"/>`;
+  else if (x.beard === 'stub') s += `<path d="M13.6 24c0 14 20.8 14 20.8 0-1 5-4 3-6 3h-8.8c-2 0-5 2-6-3z" fill="${hc}" opacity=".26"/>`;
+  else if (x.beard === 'goat') s += `<path d="M20.2 31.8q3.8 2 7.6 0l-1 2.9q-2.8 2-5.6 0z" fill="${hc}"/>`;
+  const hair = f ? `<path d="M13 21c0-13 22-13 22 0-3-5-6-6.5-11-6.5S16 16 13 21z" fill="${hc}"/>` : [`<path d="M13 20c-1-13 23-13 22 0-2-5-5-6-11-6s-9 1-11 6z" fill="${hc}"/>`, `<path d="M13.5 18c1-9 20-9 21 0-3-3-18-3-21 0z" fill="${hc}" opacity=".85"/>`, `<g fill="${hc}"><circle cx="16" cy="14" r="4.5"/><circle cx="21" cy="11" r="5"/><circle cx="27" cy="11" r="5"/><circle cx="32" cy="14" r="4.5"/></g>`, `<path d="M13 19c-1-14 24-13 22 1-1-4-3-6-6-6-6 3-13 1-16 5z" fill="${hc}"/>`, `<path d="M13.4 18.5c-.8-4-.6-8 .6-10.3q1-2.2 3.6-2.7 6.400-1.300 12.8 0 2.600.5 3.6 2.7c1.200 2.300 1.400 6.300.6 10.3-1.400-3.6-3-5-5-5.300q-5.6-.8-11.2 0c-2 .3-3.6 1.700-5 5.300z" fill="${hc}"/>`, ''][st];
+  if (o.cap && x.cap === 'visor') s += hair + `<path d="M12.3 17.2q11.7-4.4 23.4 0v2.3q-11.7-3.6-23.4 0z" fill="${o.cap}"/><path d="M11.2 18.7q12.8-5 25.6 0-12.8-1.8-25.6 0z" fill="rgba(0,0,0,.3)"/>`;
+  else if (o.cap) s += `<path d="M12.5 17c0-12 23-12 23 0z" fill="${o.cap}"/>` + (x.cap === 'back' ? `<path d="M18.8 17a5.2 4.3 0 0 1 10.4 0z" fill="${f || st !== 5 ? hc : sk}"/><path d="M18 17h12" stroke="${o.cap}" stroke-width="2"/><path d="M18 17h12" stroke="rgba(0,0,0,.25)" stroke-width="2"/>` : `<rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="${o.cap}"/><rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="rgba(0,0,0,.28)"/>`) + `<path d="M12.5 17c0-12 23-12 23 0z" fill="none" stroke="rgba(255,255,255,.25)"/>`;
+  else s += hair;
   const y = 23.5, br = mood < 30 ? ['M17 19.5l5 1.8', 'M31 19.5l-5 1.8'] : mood > 74 ? ['M17 19.4q2.5-1.6 5 0', 'M26 19.4q2.5-1.6 5 0'] : ['M17 19.8h5', 'M26 19.8h5'];
-  s += `<path d="${br[0]}M${br[1].slice(1)}" stroke="${hc === '#a9a4a0' ? '#7b7672' : hc}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
+  if (x.bangs || (!f && st === 3)) { br[0] = br[0].replace(/M(\S+) 19\.\d/, 'M$1 21'); br[1] = br[1].replace(/M(\S+) 19\.\d/, 'M$1 21'); }
+  s += `<path d="${br[0]}${br[1]}" stroke="${hc === '#a9a4a0' ? '#7b7672' : hc}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
   s += (p.nrj != null && p.nrj < 25) ? `<path d="M17.5 ${y}h4M26.5 ${y}h4" stroke="#2a1a14" stroke-width="1.6" stroke-linecap="round"/>` : `<g class="eye"><circle cx="19.6" cy="${y}" r="1.6" fill="#2a1a14"/><circle cx="28.4" cy="${y}" r="1.6" fill="#2a1a14"/></g>`;
-  if ((h >>> 14) % 5 === 0) s += `<g fill="none" stroke="#3a2a24" stroke-width="1.1"><circle cx="19.6" cy="${y}" r="3.9"/><circle cx="28.4" cy="${y}" r="3.9"/><path d="M23.5 ${y}h1"/></g>`;
-  s += mood >= 72 ? '<path d="M19 28.5q5 5.5 10 0z" fill="#fff" stroke="#7a2e22" stroke-width="1"/>' : mood >= 50 ? '<path d="M20 29.2q4 2.8 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>' : mood >= 32 ? '<path d="M20.5 30h7" stroke="#7a2e22" stroke-width="1.5" stroke-linecap="round"/>' : '<path d="M20 31.2q4-3.4 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+  if (x.old) s += `<path d="M15.6 26.4l1.9 .7M32.4 26.4l-1.9 .7" stroke="rgba(60,30,20,.35)" stroke-width=".8" stroke-linecap="round"/>`;
+  if (x.frk) s += `<g fill="#b5683c" opacity=".7"><circle cx="17" cy="26.6" r=".55"/><circle cx="18.8" cy="27.4" r=".55"/><circle cx="20.3" cy="26.5" r=".55"/><circle cx="27.7" cy="26.5" r=".55"/><circle cx="29.2" cy="27.4" r=".55"/><circle cx="31" cy="26.6" r=".55"/></g>`;
+  if (x.gl) s += `<g fill="none" stroke="#3a2a24" stroke-width="1.1"><circle cx="19.6" cy="${y}" r="3.9"/><circle cx="28.4" cy="${y}" r="3.9"/><path d="M23.5 ${y}h1"/></g>`;
+  if (x.beard === 'mous') s += `<path d="M18.3 28q2.7-2.5 5.7-1 3-1.5 5.7 1-3 .9-5.7 0-2.7.9-5.7 0z" fill="${hc}"/>`;
+  const dy = x.beard === 'mous' ? 1.2 : 0, mo = mood >= 72 ? '<path d="M19 28.5q5 5.5 10 0z" fill="#fff" stroke="#7a2e22" stroke-width="1"/>' : mood >= 50 ? '<path d="M20 29.2q4 2.8 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>' : mood >= 32 ? '<path d="M20.5 30h7" stroke="#7a2e22" stroke-width="1.5" stroke-linecap="round"/>' : '<path d="M20 31.2q4-3.4 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+  s += dy ? `<g transform="translate(0 ${dy})">${mo}</g>` : mo;
   if (mood >= 80) s += '<circle cx="16.5" cy="27.5" r="1.8" fill="#ff7a6b" opacity=".35"/><circle cx="31.5" cy="27.5" r="1.8" fill="#ff7a6b" opacity=".35"/>';
   return s;
 }
-function face(p, sz, o) { sz = sz || 46; return `<svg class="face" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${BGS[hsh(p.id || p.n) % BGS.length]}"/>${faceIn(p, o)}</svg>`; }
+function face(p, sz, o) { sz = sz || 46; return `<svg class="face" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${faceBits(p).bg}"/>${faceIn(p, o)}</svg>`; }
 // t-shirt et casquette aux couleurs de l'enseigne
 function uniform(p) {
   if (p.unit && S.co) { const u = S.co.units.find(x => x.id === p.unit); if (u) { const b = unitBrand(u); return {top: b.c1, cap: p.role === 'crew' ? b.c1 : null}; } }

@@ -13,11 +13,12 @@ function LIVE_H() {
     pa: d => { if (d.why) { toast(d.why); return; } const r = personAct(d.id, d.k); if (r && typeof r === 'object' && r.title) Q[0] = r; else { if (r) toast(r); if (PP(d.id)) Q[0] = personModal(d.id); else Q.shift(); } flushNotes(); save(); render(); const sh = $('#modal .sheet'); if (sh) sh.scrollTop = 0; },
     tsub: d => { TSUB = d.k; render(); subTop(); if (d.k === 'chat') toChat(); }, tunit: d => { S.tu = d.id; render(); }, tchat: d => { S.tab = 'team'; TSUB = 'chat'; S.tu = d.id; render(); toTop(); toChat(); },
     chat: d => { chatReply(d.k, +d.i, +d.o); done(); }, dec: d => { decDo(d.k, +d.i, +d.o); done(); }, rum: d => { rumorDo(+d.i); done(); }, iss: d => { issueDo(+d.i); done(); }, camp: d => done(campDo(d.k)),
+    medi: d => open1(mediModal(d.x, d.y)), meet: d => open1(meetModal(d.id)), eom: d => open1(eomModal(unitById(d.id))),
     post: d => open1(postModal(d.u, d.k)), plan: d => { const u = unitById(d.u); if (u) u.plan = d.k; done(); }, jpost: d => { S.job.post = d.k; done(); }, cvs: d => open1(cvModal(unitById(d.id))), recm: d => open1(recruitModal(d.id)),
     // resto
     rtab: d => { RSUB = d.k; render(); subTop(); }, amen: () => { INEDIT = !INEDIT; render(); },
     in: d => { const i = d.k.indexOf(':'), t = i < 0 ? d.k : d.k.slice(0, i), v = d.k.slice(i + 1), u = viewU(); if (t === 'p') return open1(personModal(v)); if (t === 'c') return toast(custSay(u, +v)); if (t === 's') return open1(surModal(u)); if (t === 'r') { open1(regModal(u, v)); return; }
-      if (t === 'me') return toast(u ? 'C’est toi, au milieu du feu. Appuie sur « Coup de feu » pour jouer le service.' : 'C’est toi ! Appuie sur « Faire ton service » pour jouer une minute de rush.');
+      if (t === 'me') { if (u && u.closed > 0) return toast('Le resto est fermé. Tu fais les vitres.'); return svcOpen(u ? u.id : 'job'); }
       if (t === 'e') { if (!u) return toast(eqToast[v] || 'Rien à signaler.'); if (v === 'menu') { RSUB = 'carte'; render(); subTop(); return; } if (EQS[v]) open1(eqModal(u, v)); } },
     spot: d => { const u = viewU(); if (u) { spotDo(u, +d.i); done(); } },
     eqm: d => open1(eqModal(curU(), d.k)), mnt: d => { curU().rs.mnt = +d.v; done(); }, zclean: d => { const u = curU(), R = u.rs; S.used['zc' + u.id + d.k] = 1; R.z[d.k] = clamp(R.z[d.k] + 16); u.clean = clamp(zAvg(R)); R.sp = (R.sp || []).filter(x => x.z !== d.k); S.stress = clamp(S.stress + 0.5); done('🧼 ' + ZN[d.k][0] + ' : ça brille.'); },

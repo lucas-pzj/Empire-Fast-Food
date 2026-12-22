@@ -20,7 +20,7 @@ function visit(u) {
   if (first1) { R.dec = decPick(u.id, RDEC, teamOf(u), u, 3); for (let i = 0; i < 3; i++) newCh(u); surNew(R); chatNew(u.id, teamOf(u), true); chatNew(u.id, teamOf(u), true); }
   if (!R.sp || R.spT !== S.t) mkSpots(u); if (u.br === 'own') menuOf();
 }
-function mkSpots(u) { const R = u.rs, n = clamp(Math.round((88 - u.clean) / 8), 0, 9), Z = Object.keys(R.z); R.spT = S.t; R.sp = []; for (let i = 0; i < n; i++) R.sp.push({z: Z.slice().sort((a, b) => R.z[a] + rnd(0, 22) - R.z[b] - rnd(0, 22))[0], i: ri(0, 5), x: Math.random(), y: Math.random()}); }
+function mkSpots(u) { const R = u.rs, n = clamp(Math.round((88 - u.clean) / 8), 0, 9), Z = Object.keys(R.z); R.spT = S.t; R.sp = []; const nb = {}; for (let i = 0; i < n; i++) { const z = Z.map(k => [k, R.z[k] + rnd(0, 22) + (nb[k] || 0) * 6]).sort((a, b) => a[1] - b[1])[0][0]; nb[z] = (nb[z] || 0) + 1; R.sp.push({z, i: ri(0, 5), j: nb[z] - 1}); } }
 const zAvg = R => avg(Object.values(R.z));
 // un événement a pu changer l'état global : on répercute sur chaque zone et chaque machine
 function syncU(u) { const R = u.rs, de = u.eq - avg(Object.values(R.wr)), dz = u.clean - zAvg(R); if (Math.abs(de) > 1) { if (u.eq >= 99.5) renov(u); else for (const k in R.wr) R.wr[k] = clamp(R.wr[k] + de); } if (Math.abs(dz) > 1) for (const k in R.z) R.z[k] = clamp(R.z[k] + dz); }

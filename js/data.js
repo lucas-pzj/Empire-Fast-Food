@@ -378,7 +378,9 @@ const ACH = [
   ['defis','🎯','Chasseur de défis','Réussir 10 défis de resto'],
   ['coupdefeu','🔥','Légende du rush','Faire 90 ou plus à un service en direct'],
   ['acharne','⏱️','Accro au rush','Jouer 25 services en direct'],
-  ['curieux','❔','Accueil universel','T’occuper de 10 visiteurs surprises']
+  ['curieux','❓','Accueil universel','T’occuper de 10 visiteurs surprises'],
+  ['casque','🕊️','Casque bleu','Réussir 5 médiations'],
+  ['bougies','🎂','Jamais un oubli','Fêter 8 anniversaires']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

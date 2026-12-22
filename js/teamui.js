@@ -7,8 +7,8 @@ function postOfP(p) {
   if (isMate(p) && S.job.lead && S.job.rank >= 3 && S.job.rank <= 6) return Object.keys(S.job.lead.posts).filter(k => S.job.lead.posts[k] === p.id); return [];
 }
 function tcard(p, sub) {
-  vivify(p); const due = storyDue(p) && !(p.role === 'contact' && relOf(p) < 60), ps = postOfP(p).map(k => POSTS[k].e).join(' '), s = sub || (p.off > 0 ? '🏖️ En congé' : p.role === 'crew' ? gradeN(p) + (p.trial ? ' · 🧪 essai' : '') : p.know.tr ? traitN(p) : relW(relOf(p))), m = mark(p);
-  return `<button class="tcard ${due ? 'due' : ''} ${p.off > 0 ? 'off' : ''}" data-a="pp" data-id="${p.id}">${face(p, 54, uniform(p))}<span><b>${esc(first(p))}</b><small>${esc(s)}</small><small>${ps ? ps + ' ' : ''}${esc(cap1(moodW(p)))}${m && m !== '❗' ? ' ' + m : ''}</small></span><span class="mb">${miniB('❤️', relOf(p))}${miniB('😊', p.mood)}${miniB('⚡', p.nrj)}</span>${due ? '<em class="bdg">!</em>' : ''}</button>`;
+  vivify(p); const due = (storyDue(p) || (bdayDue(p) && p.role !== 'mgr')) && !(p.role === 'contact' && relOf(p) < 60), ps = postOfP(p).map(k => POSTS[k].e).join(' '), s = sub || (p.off > 0 ? '🏖️ En congé' : p.role === 'crew' ? gradeN(p) + (p.trial ? ' · 🧪 essai' : '') : p.know.tr ? traitN(p) : relW(relOf(p))), m = mark(p);
+  return `<button class="tcard ${due ? 'due' : ''} ${p.off > 0 ? 'off' : ''}" data-a="pp" data-id="${p.id}">${face(p, 54, uniform(p))}<span><b>${esc(first(p))}</b><small>${esc(s)}</small><small>${ps ? ps + ' ' : ''}${esc(cap1(moodW(p)))}${m && m !== '❗' && m !== '🎂' ? ' ' + m : ''}</small></span><span class="mb">${miniB('❤️', relOf(p))}${miniB('😊', p.mood)}${miniB('⚡', p.nrj)}</span>${due ? `<em class="bdg">${storyDue(p) ? '!' : '🎂'}</em>` : ''}</button>`;
 }
 const team2 = L => `<div class="team">${L.map(p => tcard(p)).join('')}</div>`;
 // ---------- Les postes ----------
@@ -24,11 +24,13 @@ const PLANS = {equi: ['⚖️ Équitable', 'Tout le monde tourne. L’humeur mon
 function unitTeamHtml(u) {
   ensureTeam(u); const T = teamOf(u), b = unitBoard(u), m = teamMods(u), mg = PP(u.mgr), cc = unitBrand(u).cc, n = chatUnread(u.id);
   return card('🎽 Qui fait quoi', postsHtml(b, u.id, cc) + `<p class="mut sm">Touche un poste pour changer. Équipe à <b>${Math.round(m.F)}/100</b> : capacité ${m.cap >= 1 ? '+' : '−'}${NF1.format(Math.abs(m.cap - 1) * 100)} %.</p><h4>🗓️ Le planning</h4>${`<div class="seg">${Object.keys(PLANS).map(k => `<button data-a="plan" data-k="${k}" data-u="${u.id}" class="${(u.plan || 'equi') === k ? 'on' : ''}">${PLANS[k][0]}</button>`).join('')}</div>`}<p class="mut sm">${PLANS[u.plan || 'equi'][1]}</p>`) +
-    card('👥 L’équipe (' + T.length + '/' + headsMax(u) + ')', team2(T) + `<div class="acts top">${uchBtnK('cvs', u.id, '🧾', 'Voir les CV', T.length >= headsMax(u) ? 'Équipe au complet, mais tu peux regarder' : 'Trois candidats ce mois-ci')}${S.tab === 'work' ? uchBtnK('tchat', u.id, '💬', 'Le groupe de l’équipe', n ? n + ' message' + (n > 1 ? 's' : '') + ' à répondre' : 'Tout est calme') : ''}</div>`) +
+    card('👥 L’équipe (' + T.length + '/' + headsMax(u) + ')', team2(T) + `<div class="acts top">${uchBtnK('cvs', u.id, '🧾', 'Voir les CV', T.length >= headsMax(u) ? 'Équipe au complet, mais tu peux regarder' : 'Trois candidats ce mois-ci')}${S.tab === 'work' ? uchBtnK('tchat', u.id, '💬', 'Le groupe de l’équipe', n ? n + ' message' + (n > 1 ? 's' : '') + ' en attente' : 'Tout est calme') : ''}</div>`) +
+    bondsHtml(T.filter(p => !(p.off > 0)), u.id) + card('🤝 Animer l’équipe', `<div class="acts" style="margin-top:0">${uchBtn2('meet', u.id, '📣', 'Réunion d’équipe', 'Chacun réagit selon son caractère', S.used['mt' + u.id] ? 'Déjà faite ce mois-ci' : false)}${uchBtn2('eom', u.id, '🏅', 'Élire l’employé du mois', u.rs && u.rs.eom && PP(u.rs.eom.id) ? 'Le dernier : ' + first(PP(u.rs.eom.id)) : 'Sa photo finit sur le frigo', S.used['em' + u.id] ? 'Déjà élu ce mois-ci' : false)}</div>`) +
     card('🧑‍💼 À la tête du resto', mg ? team2([mg]) : `<p>${bossHere(u) ? 'C’est <b>toi</b> qui tiens la boutique, au milieu de l’équipe.' : '<span class="mut">Personne ne dirige ce resto sur place.</span>'}</p><div class="acts">${uchBtnK('recm', u.id, '🧑‍💼', 'Recruter un directeur', 'Ou fais monter un chef d’équipe depuis sa fiche')}</div>`) +
     card('💶 Conditions de travail', usetTeam(u));
 }
 const uchBtnK = (a, id, e, l, s) => `<button class="act" data-a="${a}" data-id="${id}"><span class="t"><b>${e} ${esc(l)}</b><small>${esc(s || '')}</small></span><span class="go">›</span></button>`;
+const uchBtn2 = (a, id, e, l, s, why) => `<button class="act" data-a="${a}" data-id="${id}" ${why ? 'disabled' : ''}><span class="t"><b>${e} ${esc(l)}</b><small>${esc(s || '')}</small>${why ? `<small class="why">${esc(why)}</small>` : ''}</span><span class="go">›</span></button>`;
 // ---------- Le carnet ----------
 const rowP = (p, sub) => { vivify(p); const due = storyDue(p) && relOf(p) >= 60; return `<button class="ucard" data-a="pp" data-id="${p.id}"><span class="ic fc">${face(p, 46, uniform(p))}</span><span class="t"><b>${esc(p.n)}${due ? ' <em class="bdg">!</em>' : ''}</b><small>${esc(sub)}</small><small>${relW(relOf(p))} · ${esc(moodW(p))}</small></span><span class="v"><b style="color:${barC(relOf(p))}">${Math.round(relOf(p))}</b><small>relation</small></span></button>`; };
 function bookHtml() {
@@ -52,7 +54,7 @@ function campDo(k) {
 }
 function leadHtml() {
   leadInit(); const j = S.job, b = leadBoard(), F = avg(b.map(x => x.v)), T = jobTeam();
-  return card('🎽 Ta zone', postsHtml(b, 'job', RIVALS[j.ch].cc) + `<p class="mut sm">Tu diriges ${T.length} personnes. Place-les bien et garde-les de bonne humeur : leur niveau compte sur ta perf.</p><div class="kpis">${kpi('Niveau de l’équipe', Math.round(F) + '/100', F >= 55 ? 'good' : '')}${kpi('Le mois dernier', j.lead.sc != null ? j.lead.sc + '/100' : '—')}</div>`) + (JAILED() ? '' : `<button class="rushb" data-a="srv" data-k="lead"><i>📣</i><span><b>Diriger le rush</b><small>Une minute à la tête de l’équipe, au lieu de tenir un poste</small></span></button>`);
+  return card('🎽 Ta zone', postsHtml(b, 'job', RIVALS[j.ch].cc) + `<p class="mut sm">Tu diriges ${T.length} personnes. Place-les bien et garde-les de bonne humeur : leur niveau compte sur ta perf.</p><div class="kpis">${kpi('Niveau de l’équipe', Math.round(F) + '/100', F >= 55 ? 'good' : '')}${kpi('Le mois dernier', j.lead.sc != null ? j.lead.sc + '/100' : '—')}</div>`) + (JAILED() ? '' : `<div class="acts">${uchBtn2('meet', 'job', '📣', 'Réunion d’équipe', 'Chacun réagit selon son caractère', S.used.mtjob ? 'Déjà faite ce mois-ci' : false)}</div><button class="rushb" data-a="srv" data-k="lead"><i>📣</i><span><b>Diriger le rush</b><small>Une minute à la tête de l’équipe, au lieu de tenir un poste</small></span></button>`);
 }
 // ---------- L'onglet ----------
 function tabTeam() {
@@ -61,7 +63,7 @@ function tabTeam() {
   if (J) {
     jobInit(); const j = S.job, T = jobTeam(), b = PP(j.boss), lead = j.rank >= 3 && j.rank <= 6, tabs = [['gens', '👥', 'Collègues', T.filter(storyDue).length + (b && storyDue(b) ? 1 : 0)], ['chat', '💬', 'Groupe', chatUnread('job')], ['cou', '🤫', 'Coulisses', j.iss && !j.iss.r ? 1 : 0]].concat(lead ? [['lead', '📣', 'Diriger', 0]] : [], [['book', '📒', 'Carnet', nBook]]); if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
     return subTabs('tsub', tabs, TSUB, lead ? '' : 'n4') + (TSUB === 'chat' ? `<div style="margin-top:12px">${chatHtml('job')}</div>` : TSUB === 'cou' ? backHtml() : TSUB === 'lead' ? leadHtml() : TSUB === 'book' ? bookHtml() :
-      card('👥 Tes collègues', '<p class="lbl">Touche quelqu’un pour lui parler.</p>' + team2(T) + acts(['aider'])) + (b ? card('🧑‍💼 Ton manager', team2([b]) + acts(['lecher'])) : ''));
+      card('👥 Tes collègues', '<p class="lbl">Touche quelqu’un pour lui parler.</p>' + team2(T) + acts(['aider'])) + (b ? card('🧑‍💼 Ton manager', team2([b]) + acts(['lecher'])) : '') + bondsHtml(T, 'job'));
   }
   const U = S.co.units; let u = unitById(S.tu); if (!u || u.build > 0) u = U.find(x => !(x.build > 0)) || null; if (u) S.tu = u.id; const M = managers();
   const tabs = [['gens', '👥', 'Équipe', u && lively(u) ? teamOf(u).filter(storyDue).length : 0], ['chat', '💬', 'Groupe', u && lively(u) ? chatUnread(u.id) : 0], ['dir', '🧑‍💼', 'Directeurs', 0], ['book', '📒', 'Carnet', nBook]]; if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';

@@ -80,6 +80,7 @@ function agoTxt(t) { const d = S.t - t; return d <= 0 ? 'ce mois-ci' : d === 1 ?
 function personBtns(p) {
   const B = p.role === 'crew', J = isMate(p), H = isBossP(p), C = p.role === 'contact', r = relOf(p), a = [], u = unitById(p.unit), off = p.off > 0 ? 'Absent en ce moment' : false, U = k => off || (usedP(k, p) ? 'Déjà fait ce mois-ci' : false);
   a.push(['talk', storyDue(p) ? '❗' : '💬', storyDue(p) ? 'Il faut que je te parle' : 'Discuter', storyDue(p) ? off : U('talk')]);
+  if (isBday(p) && p.role !== 'mgr') a.push(['bday', '🎂', 'Fêter son anniversaire', U('bday')]);
   a.push(['joke', '😂', 'Vanne', U('joke')]);
   if (J || C) {
     if (!C) a.push(['help', '🤝', 'Rendre service', U('help')]);
@@ -104,7 +105,7 @@ function personBtns(p) {
 }
 function personModal(id) {
   const p = vivify(PP(id)); if (!p) return null; const jail = JAILED();
-  return {e: '👤', cat: 'talk', title: first(p), wide: true, text: personHtml(p) + `<div class="pgrid">${personBtns(p).map(([k, e, l, d]) => { if (jail && !d) d = 'Impossible depuis ta cellule'; return `<button data-a="pa" data-id="${p.id}" data-k="${k}" class="${d ? 'off' : ''} ${k === 'talk' && e === '❗' ? 'hot' : ''}" ${d ? `data-why="${esc(d)}"` : ''}><i>${e}</i><span>${esc(l)}</span></button>`; }).join('')}</div>`,
+  return {e: '👤', cat: 'talk', title: first(p), wide: true, text: personHtml(p) + `<div class="pgrid">${personBtns(p).map(([k, e, l, d]) => { if (jail && !d) d = 'Impossible depuis ta cellule'; return `<button data-a="pa" data-id="${p.id}" data-k="${k}" class="${d ? 'off' : ''} ${(k === 'talk' && e === '❗') || (k === 'bday' && !d) ? 'hot' : ''}" ${d ? `data-why="${esc(d)}"` : ''}><i>${e}</i><span>${esc(l)}</span></button>`; }).join('')}</div>`,
     choices: [{l: 'Fermer'}], re: () => personModal(id)};
 }
 function promoWhy(p) { const v = Object.values(p.sk).sort((a, b) => b - a), top = (v[0] + v[1]) / 2, need = [48, 57, 65, 72][p.grade]; return top < need ? 'Il faut ' + need + ' de moyenne sur ses 2 meilleurs postes (' + Math.round(top) + ')' : p.grade >= 2 && relOf(p) < 42 ? 'Il faut une meilleure relation' : null; }
@@ -156,7 +157,7 @@ function personAct(id, k, v) {
   const p = vivify(PP(id)); if (!p) return null; const b = personBtns(p).find(x => x[0] === k); if (!b) return null; if (b[3]) return String(b[3]); if (JAILED()) return 'Impossible depuis ta cellule';
   const u = unitById(p.unit), back = () => personModal(id), R = (o, t, mine) => talkEnd(p, mine ? esc(G(p, mine)) : '', Gh(p, t), chips(E(p, o))), L = TR(p).like;
   if (k === 'talk') { if (!storyDue(p)) useP('talk', p); S.flags.talks = (S.flags.talks || 0) + 1; if (S.flags.talks >= 30) ach('bavard'); return talkModal(p); }
-  if (k === 'joke') return jokeModal(p);
+  if (k === 'joke') return jokeModal(p); if (k === 'bday') return bdayModal(p);
   if (k === 'help') return scn(p, pick(['« Franchement, là, je suis au bout. »', '« T’aurais pas cinq minutes ? Ou une vie de rechange ? »', '« J’ai encore la plonge et les poubelles… »']), [
     opt(p, 'Prendre ses corvées de la semaine', 'Fatigant pour toi', () => { useP('help', p); return R({rel: 8, mood: 8, nrj: 12, stress: 4, pop: 3, mem: 'Tu as fait ses corvées toute une semaine'}, '« T’es un ange. Avec un tablier sale, mais un ange. »'); }),
     opt(p, 'Couvrir son retard de demain', 'Si le manager s’en rend compte…', () => { useP('help', p); return chance(0.25) ? R({rel: 9, mood: 3, boss: -6, mem: 'Tu t’es fait griller pour [lui/elle]'}, 'Le manager a compris. {p} s’en veut, et te respecte deux fois plus.') : R({rel: 10, mood: 7, pop: 2, mem: 'Tu as couvert son retard'}, 'Pas vu, pas pris. « Je te dois tout. »'); }),

@@ -96,11 +96,11 @@ function crewMonth(u, L) {
   if (teamOf(u).length < 2) { const n = freshPerson('crew', {unit: u.id}, teamOf(u)); joinBonds(n, teamOf(u)); } fixPosts(u);
 }
 function peopleMonth() {
-  S.chat = S.chat || {};
-  if (S.job && !JAILED()) jobLife();
+  S.chat = S.chat || {}; bdayForgot();
+  if (S.job) uniq(jobTeam()); if (S.job && !JAILED()) jobLife();
   if (S.co) {
     const live = S.co.units.filter(u => u.live).sort((a, b) => (b.seen || 0) - (a.seen || 0));
-    for (const u of live) crewMonth(u, u.last);
+    for (const u of live) { uniq(teamOf(u)); crewMonth(u, u.last); }
     for (const u of live.slice(14)) { for (const p of teamOf(u)) if (!(p.grade >= 3) && relOf(p) < 72) delete S.ppl[p.id]; u.live = 0; u.posts = null; delete S.chat[u.id]; }
   }
   for (const k in S.chat) if (k !== 'job' && !unitById(k)) delete S.chat[k]; if (!S.job) delete S.chat.job;
@@ -112,8 +112,8 @@ function peopleMonth() {
 // ce qui t'attend quelque part (pastilles)
 function teamBadge() {
   let n = 0; if (JAILED()) return 0;
-  if (S.job) { n += chatUnread('job') + jobTeam().filter(storyDue).length + (S.job.iss && !S.job.iss.r ? 1 : 0); }
-  if (S.co) for (const u of S.co.units) if (u.live && S.t - (u.seen || -9) <= 2) n += chatUnread(u.id) + teamOf(u).filter(storyDue).length;
+  if (S.job) { n += chatUnread('job') + jobTeam().filter(p => storyDue(p) || bdayDue(p)).length + (S.job.iss && !S.job.iss.r ? 1 : 0); }
+  if (S.co) for (const u of S.co.units) if (u.live && S.t - (u.seen || -9) <= 2) n += chatUnread(u.id) + teamOf(u).filter(p => storyDue(p) || bdayDue(p)).length;
   return n + contacts().filter(p => storyDue(p) && relOf(p) >= 60).length;
 }
 // ---------- Nouvelles situations surprises avec tes gens ----------
