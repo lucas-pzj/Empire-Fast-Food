@@ -17,14 +17,15 @@ function unitBadge(u) { return lively(u) && !JAILED() ? surN(u) + decOpen(u.id) 
 function workBadge() { if (JAILED()) return 0; if (S.job) return decOpen('job') + (S.job.sur && !S.job.sur.d ? 1 : 0); return S.co ? sum(S.co.units, u => lively(u) ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) : 0) : 0; }
 
 function unitHeader(u) {
+  if (S.story) return sgHeader();
   const b = unitBrand(u), U = S.co.units, i = U.indexOf(u);
   return `<header class="top uh"><div class="wrap"><div class="row"><button class="hb" data-a="uback" aria-label="Retour à tous les restos">‹</button><div class="logo" style="background:${b.c2};color:${b.c1}">${KINDS[u.kind].e}</div><div class="who"><div class="nm">${esc(unitName(u))}</div><div class="sub">${stars(u.R)} · 🧼 ${Math.round(u.clean)} · 💪 ${Math.round(u.morale)}</div></div>${U.length > 1 ? `<button class="hb" data-a="unit" data-id="${U[(i + 1) % U.length].id}" aria-label="Resto suivant">⇥</button>` : ''}</div><div class="sub2">🏢 Boîte : <b>${fmt(S.co.cash)}</b>${u.last && u.last.ca ? ` · 📈 Le mois : <b>${sfmt(u.last.ebe)}</b>` : ''}</div></div></header>`;
 }
 function restoPage(u) {
   if (u.build > 0) return `<div class="scene">${scene({kind: u.kind, c1: unitBrand(u).c1, c2: unitBrand(u).c2, name: unitBrand(u).name, build: true})}</div>` + card('🏗️ En travaux', `<p>Ouverture dans <b>${u.build} mois</b>. Dès le premier jour, tu pourras entrer dedans, parler à l’équipe et tout toucher.</p>`) + card('⚙️ Réglages', ucheHtml(u));
   visit(u); chCheck(u); const R = u.rs, T = [0, 0, 0, 0, brkN(u), regDue(u) + revOpen(u), 0, 0, chOk(u), 0]; T[0] = decOpen(u.id) + surN(u); T[1] = teamOf(u).filter(storyDue).length + chatUnread(u.id);
-  const body = {vue: rVue, eq: x => unitTeamHtml(x), carte: rCarte, stock: rStock, matos: rMatos, cli: rCli, fete: rFete, quar: rQuar, def: rDef, regl: rRegl}[RSUB] || rVue;
-  return subTabs('rtab', RTABS.map((t, i) => [...t, T[i]]), RSUB) + body(u);
+  const body = {vue: rVue, eq: x => S.story ? sgTeam(x) : unitTeamHtml(x), carte: rCarte, stock: rStock, matos: rMatos, cli: rCli, fete: rFete, quar: rQuar, def: rDef, regl: rRegl}[RSUB] || rVue;
+  return subTabs('rtab', RTABS.map((t, i) => [...t, T[i]]).filter(t => !S.story || S.story.un.includes(t[0])), RSUB, S.story ? 'n' + S.story.un.length : '') + body(u);
 }
 // ---------- Vue ----------
 function rushBtn(k) {

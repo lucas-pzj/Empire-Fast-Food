@@ -35,16 +35,18 @@ function quarter() { return 'T' + (Math.floor(S.m / 3) + 1); }
 function note(t) { NOTES.push(t); }
 function logm(t) { S.log.unshift({d: dateStr(), t}); if (S.log.length > 150) S.log.pop(); }
 function ach(k) {
-  if (!S || S.ach[k]) return; const a = ACH.find(x => x[0] === k); if (!a) return;
+  if (!S || S.story || S.ach[k]) return; const a = ACH.find(x => x[0] === k); if (!a) return;
   S.ach[k] = S.t + 1; note('🏆 Succès débloqué : ' + a[2]); logm('🏆 Succès : ' + a[2]);
 }
 function pushModal(m) { if (m) Q.push(m); }
 function infl() { return S.eco.infl; }
 
 // ---------- Personnages ----------
+// dans l'histoire, personne ne porte le prénom d'un personnage déjà pris
+function freshName(g) { const L = g === 'h' ? PRENOMS_H : PRENOMS_F; if (!S || !S.story) return pick(L); const N = L.filter(x => x !== S.name && !['Moussa', 'Fatou', 'Kevin', 'Samir', 'Samia', 'Camille'].includes(x)); return pick(N); }
 function mkPerson(role, o) {
   const g = (o && o.g) || (chance(0.5) ? 'h' : 'f');
-  const p = {id: uid(), g, n: (g === 'h' ? pick(PRENOMS_H) : pick(PRENOMS_F)) + ' ' + pick(NOMS),
+  const p = {id: uid(), g, n: freshName(g) + ' ' + pick(NOMS),
     e: g === 'h' ? pick(FACES_H) : pick(FACES_F), role, comp: ri(25, 80), honest: ri(20, 95), loyal: ri(30, 85),
     amb: ri(10, 90), sal: 0, trait: null, unit: null, rel: 50, age: ri(19, 45), t: S ? S.t : 0};
   Object.assign(p, o || {});
@@ -163,7 +165,7 @@ function startJob(chain, rank) {
   S.xp.best = Math.max(S.xp.best, rank || 0); jobInit();
 }
 function newGame(o) {
-  baseState(o);
+  delete RIVALS.baron; baseState(o);
   if (o.start === 'equipier') {
     S.age = 18; S.cash = 350; S.skill = 6; S.rep = 4;
     startJob(o.chain || 'macdollar', 0);
@@ -190,7 +192,7 @@ function newGame(o) {
   }
   // l'équipe de départ (persos récurrents)
   if (S.co) visit(S.co.units[0]);
-  S.flags.maj3 = S.flags.maj4 = 1; S.yearStart = netWorth();
+  S.flags.maj3 = S.flags.maj4 = S.flags.maj5 = 1; S.yearStart = netWorth();
   S.news = {d: dateStr(), t: 'Le marché du fast-food français pèse plus de 24 milliards d’euros. Il reste de la place pour un nouveau roi.'};
   S.hist.nw.push(Math.round(netWorth()));
   return S;
@@ -204,7 +206,8 @@ function ensure(o) {
   for (const k in d) { if (o[k] == null) o[k] = d[k]; else if (typeof d[k] === 'object' && !Array.isArray(d[k])) o[k] = Object.assign({}, d[k], o[k]); }
   o.mil = ensureMil(o.mil);
   if (!o.ctry) o.ctry = 'fr'; if (o.co && o.co.brand && !o.co.brand.ctry) o.co.brand.ctry = 'fr';
-  for (const k in RIVALS) if (!o.rivals[k]) o.rivals[k] = {u: RIVALS[k].u, N: RIVALS[k].N, Q: RIVALS[k].Q, P: RIVALS[k].P, sp: RIVALS[k].sp, g: 0.001, dead: false};
+  if (!o.story) delete o.rivals.baron;
+  for (const k in RIVALS) if (!o.rivals[k] && (k !== 'baron' || o.story)) o.rivals[k] = {u: RIVALS[k].u, N: RIVALS[k].N, Q: RIVALS[k].Q, P: RIVALS[k].P, sp: RIVALS[k].sp, g: 0.001, dead: false};
   if (o.co) { o.co = Object.assign(newCompanyShape(), o.co); for (const u of o.co.units) { u.hist = u.hist || []; } }
   return o;
 }
@@ -213,7 +216,9 @@ function newCompanyShape() { return {cash: 0, debts: [], brand: null, units: [],
 // ---------- Sauvegardes (navigateur + cloud) ----------
 const SKEY = n => 'empire-fastfood-slot-' + n, SLOTKEY = 'empire-fastfood-slot';
 const CLOUD = {db: null, id: null, state: 'off', timer: null, saves: {}};
-try { SLOT = Math.min(NSLOT, Math.max(1, +localStorage.getItem(SLOTKEY) || 1)); } catch (e) {}
+try { SLOT = Math.min(SGSLOT, Math.max(1, +localStorage.getItem(SLOTKEY) || 1)); } catch (e) {}
+// pendant une scène de l'histoire, on garde l'état du début de la scène : un rechargement ne fait jamais compter un choix deux fois
+const sjson = () => typeof SC !== 'undefined' && SC && SC.snap ? SC.snap : JSON.stringify(S);
 function summary(o) {
   if (!o) return null;
   let nw = 0; const prev = S; try { S = o; nw = netWorth(); } catch (e) {} S = prev;
@@ -229,7 +234,7 @@ function readSlot(n) {
 }
 function save() {
   if (!S) return; S.savedAt = Date.now();
-  const json = JSON.stringify(S);
+  const json = sjson();
   try { localStorage.setItem(SKEY(SLOT), json); localStorage.setItem(SLOTKEY, String(SLOT)); } catch (e) {}
   CLOUD.saves[SLOT] = null;   // la version locale est la plus récente
   if (CLOUD.db && CLOUD.id) {

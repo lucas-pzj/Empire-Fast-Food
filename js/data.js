@@ -1,6 +1,6 @@
 'use strict';
 // ===================== EMPIRE FAST-FOOD — DONNÉES DU JEU =====================
-const VERSION = 1, START_YEAR = 2027, NSLOT = 3;
+const VERSION = 1, START_YEAR = 2027, NSLOT = 3, SGSLOT = 4;
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 // Affluence selon le mois (janvier = régimes, été = touristes, décembre = fêtes)
 const SEASON = [0.9,0.92,0.98,1,1.03,1.06,1.08,1.04,1,1,0.97,1.05];

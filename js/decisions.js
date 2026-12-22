@@ -315,7 +315,7 @@ const RDEC = {
 // deuxième personne mémorisée pour les effets différés
 let XP2 = null; const x_ = () => XP2 && PP(XP2) ? PP(XP2) : null;
 function decPick(k, D, T, u, n) {
-  const box = k === 'job' ? S.job : rs(u), old = (box.decS = box.decS || {}), all = Object.keys(D).filter(x => { const d = D[x]; try { return (old[x] == null || S.t - old[x] >= 14) && (!d.c || d.c(T, u)) && !(d.two && T.length < 2) && (!/\{p\}|\[/.test(JSON.stringify([d.x, d.o.map(o => o.slice(0, 2))])) || T.length); } catch (e) { return false; } });
+  const box = k === 'job' ? S.job : rs(u), old = (box.decS = box.decS || {}), all = Object.keys(D).filter(x => { const d = D[x]; if (S.story && SGNO.includes(x)) return false; try { return (old[x] == null || S.t - old[x] >= 14) && (!d.c || d.c(T, u)) && !(d.two && T.length < 2) && (!/\{p\}|\[/.test(JSON.stringify([d.x, d.o.map(o => o.slice(0, 2))])) || T.length); } catch (e) { return false; } });
   const out = []; for (let i = 0; i < n && all.length; i++) { const id = all.splice(ri(0, all.length - 1), 1)[0], d = D[id], sh = T.slice().sort(() => Math.random() - 0.5); let p = d.w ? d.w(sh) || sh[0] : sh[0]; const p2 = sh.find(x => x !== p); old[id] = S.t; out.push({id, p: p ? p.id : null, q: p2 ? p2.id : null, r: null, t: S.t}); }
   return out;
 }

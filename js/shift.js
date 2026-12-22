@@ -69,7 +69,7 @@ function jobLife() {
   j.dec = decPick('job', JDEC, T, null, chance(0.5) ? 3 : 2); chatNew('job', T, false); if (chance(0.75)) chatNew('job', T, false); if (chance(0.3)) chatNew('job', T, false);
   surNew(j); newRumor(); j.iss = !j.iss || j.iss.r || S.t - j.iss.t >= 2 ? (chance(0.55) ? {k: pick(Object.keys(ISSUES).filter(k => !j.iss || k !== j.iss.k)), t: S.t, r: null} : null) : j.iss;
   // départs naturels
-  const gone = T.find(p => p.mood < 16 && p.rel < 60 && chance(0.25)) || (chance(0.025) ? pick(T.filter(p => p.rel < 70)) : null); if (gone) { note('🚪 ' + first(gone) + ' quitte le resto.'); logm('🚪 ' + gone.n + ' quitte ' + RIVALS[j.ch].n + '.'); leaveTeam(gone, 'contact'); }
+  const gone = T.find(p => !p.st && p.mood < 16 && p.rel < 60 && chance(0.25)) || (chance(0.025) ? pick(T.filter(p => !p.st && p.rel < 70)) : null); if (gone) { note('🚪 ' + first(gone) + ' quitte le resto.'); logm('🚪 ' + gone.n + ' quitte ' + RIVALS[j.ch].n + '.'); leaveTeam(gone, 'contact'); }
 }
 
 // ---------- Le mois des équipes de tes restos ----------
@@ -91,8 +91,8 @@ function crewMonth(u, L) {
     if (p.trial > 0 && --p.trial === 0) { if (S.t - (u.seen || 0) <= 3) pushModal(trialModal2(p)); }
   }
   mentMonth(u, T); driftBonds(T); const act = S.t - (u.seen || -9) <= 2 && !JAILED();
-  if (act) { chatNew(u.id, T, true); if (chance(0.5)) chatNew(u.id, T, true); const q = T.find(p => p.mood < 20 && !(p.off > 0) && (p.loyal || 50) < 46 && chance(0.3)); if (q && !Q.some(m => m.id === 'crewquit')) pushModal(quitModal(q, u)); }
-  else { const q = T.find(p => p.mood < 14 && chance(0.12)); if (q) { leaveTeam(q, 'contact', u); note('🚪 ' + first(q) + ' a quitté ' + unitName(u) + '.'); } }
+  if (act) { chatNew(u.id, T, true); if (chance(0.5)) chatNew(u.id, T, true); const q = T.find(p => !p.st && p.mood < 20 && !(p.off > 0) && (p.loyal || 50) < 46 && chance(0.3)); if (q && !Q.some(m => m.id === 'crewquit')) pushModal(quitModal(q, u)); }
+  else { const q = T.find(p => !p.st && p.mood < 14 && chance(0.12)); if (q) { leaveTeam(q, 'contact', u); note('🚪 ' + first(q) + ' a quitté ' + unitName(u) + '.'); } }
   if (teamOf(u).length < 2) { const n = freshPerson('crew', {unit: u.id}, teamOf(u)); joinBonds(n, teamOf(u)); } fixPosts(u);
 }
 function peopleMonth() {

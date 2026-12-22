@@ -174,7 +174,7 @@ function rbModal() {
 }
 function rbName(v) { if (v && v.name != null && v.name.trim()) RB.n = v.name.trim().slice(0, 26); }
 function rbTaste() {
-  const e = rEval(RB); RB.s = e.s; const crew = crewChars().filter(p => p.v2).sort(() => Math.random() - 0.5).slice(0, 2), J = crew.concat([0, 1, 2].map(i => ({id: 'j' + S.t + i + RB.n, n: ['Une habituée', 'Un gamin affamé', 'Ta mère'][i], g: i === 1 ? 'h' : 'f', e: ['👩🏻', '👨🏽', '👩🏼'][i], age: [34, 19, 61][i]}))).slice(0, 3);
+  const e = rEval(RB); RB.s = e.s; const crew = crewChars().filter(p => p.v2).sort(() => Math.random() - 0.5).slice(0, 2), J = crew.concat([0, 1, 2].map(i => ({id: 'j' + S.t + i + RB.n, n: ['Une habituée', 'Un gamin affamé', S.story ? 'La voisine' : 'Ta mère'][i], g: i === 1 ? 'h' : 'f', e: ['👩🏻', '👨🏽', '👩🏼'][i], age: [34, 19, 61][i]}))).slice(0, 3);
   const N = e.notes.slice().sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])), gen = e.s >= 85 ? ['« Je… je dois m’asseoir. »', '« C’est illégal, d’être aussi bon. »', '« J’en veux un autre. Maintenant. »'] : e.s >= 70 ? ['« Franchement ? J’en rachète demain. »', '« Ah oui. Oui oui oui. »', '« Tu tiens quelque chose, là. »'] : e.s >= 55 ? ['« C’est bon. Je m’en souviendrai peut-être. »', '« Correct. Solide. »', '« Pas mal du tout. »'] : e.s >= 38 ? ['« Hmm. Le pain est joli. »', '« Je finis parce que je suis poli. »', '« Y’a une idée. Quelque part. »'] : ['« C’est une blague ? »', '« Je peux avoir de l’eau ? Beaucoup ? »', '« Mon chien n’en a pas voulu. »'];
   RB.tst = J.map((p, i) => ({p, t: i === 0 || !N[i - 1] ? gen[i] : '« ' + N[i - 1][1] + ' »'})); const m = e.s >= 70 ? 7 : e.s >= 50 ? 2 : -2; for (const p of crew) p.mood = clamp(p.mood + m); if (e.s >= 90) ach('etoile');
 }

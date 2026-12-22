@@ -298,7 +298,7 @@ function petitHtml() {
 
 // ---------- Onglet Plus ----------
 function tabPlus() {
-  let h = card('💾 Sauvegardes', `<p class="mut sm">Sauvegarde automatique à chaque mois${CLOUD.state === 'on' ? ', aussi dans ton compte Claude (synchronisée entre tes appareils)' : ' dans ce navigateur'}. Emplacement actuel : ${SLOT}.</p>` + slotsHtml() +
+  let h = sgPlusCard() + card('💾 Sauvegardes', `<p class="mut sm">Sauvegarde automatique à chaque mois${CLOUD.state === 'on' ? ', aussi dans ton compte Claude (synchronisée entre tes appareils)' : ' dans ce navigateur'}. Emplacement actuel : ${SLOT}.</p>` + slotsHtml() +
     `<div class="acts top"><button class="act" data-a="export"><span class="t"><b>📋 Copier un code de sauvegarde</b><small>Pour garder une copie de secours ou changer d’appareil</small></span></button><button class="act" data-a="import"><span class="t"><b>📥 Coller un code de sauvegarde</b><small>Remplace la partie de cet emplacement</small></span></button><button class="act" data-a="newgame"><span class="t"><b>✨ Nouvelle partie</b><small>Choisis un emplacement et un départ</small></span></button></div>`);
   const got = ACH.filter(a => S.ach[a[0]]).length;
   h += card('🏆 Succès (' + got + '/' + ACH.length + ')', `<div class="achs">${ACH.map(a => `<div class="achv ${S.ach[a[0]] ? 'on' : ''}"><b>${a[1]} ${esc(a[2])}</b><small>${esc(a[3])}</small></div>`).join('')}</div>`);
@@ -351,13 +351,13 @@ function startHtml() {
     more = sel('fbrand', brands.map(k => [k, RIVALS[k].n + ' · apport ' + fmt(RIVALS[k].fr.ap)]), NG.fbrand, 'L’enseigne') + sel('fkind', kinds.map(k => [k, KINDS[k].e + ' ' + KINDS[k].n]), NG.fkind, 'Format') + sel('fcity', cities, NG.fcity, 'Ville') + sel('floc', locs, NG.floc, 'Emplacement');
   }
   return `<div class="startwrap"><div class="wrap"><div class="hero"><div class="scene">${scene({kind: 'resto', c1: '#d8352a', c2: '#ffbe2e', name: 'Empire Fast-Food', crowd: 8})}</div><h1>Empire Fast-Food</h1><p class="tag">Du tablier au trône du burger. Gère tes restos, ton équipe, ta vie… et tes petites combines.</p></div>` +
-    (has.length ? card('▶️ Continuer', has.map(x => `<button class="ucard" data-a="slot" data-n="${x.n}"><span class="ic">${x.n}</span><span class="t"><b>${esc(x.s.name)}${x.s.over ? ' 🕯️' : ''}</b><small>${esc(x.s.status)} · ${esc(x.s.date)}</small></span><span class="v"><b>${fmt(x.s.nw)}</b></span></button>`).join('')) : '') +
+    sgStartCard() + (has.length ? card('▶️ Continuer', has.map(x => `<button class="ucard" data-a="slot" data-n="${x.n}"><span class="ic">${x.n}</span><span class="t"><b>${esc(x.s.name)}${x.s.over ? ' 🕯️' : ''}</b><small>${esc(x.s.status)} · ${esc(x.s.date)}</small></span><span class="v"><b>${fmt(x.s.nw)}</b></span></button>`).join('')) : '') +
     card('✨ Nouvelle partie', `<div class="two"><label class="fld">Prénom<input type="text" data-ng="name" maxlength="20" placeholder="Momo" value="${esc(NG.name)}" autocomplete="off"></label><label class="fld">Nom<input type="text" data-ng="sur" maxlength="20" placeholder="Lefast" value="${esc(NG.sur)}" autocomplete="off"></label></div>` +
       `<p class="fld">Ta tête</p>${looksHtml('ngset', NG.look || 0)}<label class="fld">Ton pays<select data-ng="ctry">${Object.keys(ALLC).map(k => `<option value="${k}" ${k === NG.ctry ? 'selected' : ''}>${ALLC[k].e} ${esc(ALLC[k].n)}</option>`).join('')}</select></label>` +
       `<h4>Ton point de départ</h4>` + opt('equipier', '🧑‍🍳', 'Équipier', '18 ans, 350 € en poche. Tu commences en cuisine chez un géant et tu gravis les échelons.') +
       opt('snack', '🚚', 'Snack ou food truck', '24 ans, 32 000 € d’économies. Ta marque, ton concept, ton premier point de vente.') +
       opt('franchise', '🏪', 'Franchisé', '32 ans, 185 000 € d’apport. Tu ouvres un resto sous une grande enseigne.') + more +
-      `<label class="fld">Emplacement de sauvegarde<select data-ng="slot">${[1, 2, 3].map(n => { const s = summary(readSlot(n)); return `<option value="${n}" ${n === (NG.slot || SLOT) ? 'selected' : ''}>${n} · ${s ? 'remplace ' + esc(s.name) : 'libre'}</option>`; }).join('')}</select></label>` +
+      `<label class="fld">Emplacement de sauvegarde<select data-ng="slot">${[1, 2, 3].map(n => { const s = summary(readSlot(n)); return `<option value="${n}" ${n === +(NG.slot || (SLOT > NSLOT ? nextFreeSlot() : SLOT)) ? 'selected' : ''}>${n} · ${s ? 'remplace ' + esc(s.name) : 'libre'}</option>`; }).join('')}</select></label>` +
       `<button class="next big" data-a="start">C’est parti ▶</button>`) + `</div></div>`;
 }
 function endHtml() {
@@ -375,25 +375,28 @@ function toTop() { const sc = scroller(); if (sc) sc.scrollTop = 0; window.scrol
 function render(keepModal) {
   const app = $('#app'); if (!app) return;
   const old = scroller(), y = old ? old.scrollTop : 0;
+  sgSync(); if (VIEW === 'story') { app.innerHTML = `<div class="scroller">${sgSetup()}</div>`; typo(app); scroller().scrollTop = y; if (!keepModal) showModal(); return; }
   if (!S || VIEW === 'start') { app.innerHTML = `<div class="scroller">${startHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
   if (S.over) { app.innerHTML = `<div class="scroller">${endHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
-  wake(); const tabs = navItems().map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
-  const body = {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus}[S.tab]();
-  app.innerHTML = `<div class="scroller">${vu ? unitHeader(vu) : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + dockHtml();
+  if (!S.story) wake(); const tabs = (S.story ? sgNav() : navItems()).map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
+  const sg = S.story, body = (sg ? {home: sgHome, work: sgWork, team: tabTeam, cast: sgCast, plus: sgPlus} : {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus})[S.tab]();
+  app.innerHTML = `<div class="scroller">${sg ? sgHeader() : vu ? unitHeader(vu) : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + (sg ? sgDock() : dockHtml());
   typo(app); tapFix(app);
   scroller().scrollTop = y;
   if (!keepModal) showModal();
 }
 // ponctuation française : jamais de « ? » ou de guillemet tout seul en début de ligne
 const TYPO = /\u00ab | ([?!:;%\u20ac\u00bb])/g;
-const nbsp = t => t.replace(TYPO, (m, c) => c ? '\u00a0' + c : '\u00ab\u00a0');
+const nbsp = t => t.replace(TYPO, (m, c) => c ? '\u00a0' + c : '\u00ab\u00a0').replace(/(\d) (?=h\b|\d{3}\b|euros?\b)/g, '$1\u00a0').replace(/(\d\u00a0h) (?=\d)/g, '$1\u00a0');
 function typo(el) { if (!el || !document.createTreeWalker) return; const w = document.createTreeWalker(el, 4); let n; while ((n = w.nextNode())) { const t = n.nodeValue; if (t.length > 2 && / [?!:;%\u20ac\u00bb]|\u00ab /.test(t) && n.parentNode.tagName !== 'TEXTAREA') n.nodeValue = nbsp(t); } }
 // met en route les nouveautés sur une partie commencée avant
 function wake() {
   if (S.job && !S.job.v2) jobInit(); S.recs = S.recs || {};
   if (!S.flags.maj3) { S.flags.maj3 = S.flags.maj4 = 1; if (S.t > 0 && !Q.length) Q.push(majModal()); }
-  if (!S.flags.maj4) { S.flags.maj4 = 1; if (S.t > 0 && !Q.length && !S.story) Q.push(maj4Modal()); }
+  if (!S.flags.maj4) { S.flags.maj4 = 1; if (S.t > 0 && !Q.length) Q.push(maj4Modal()); }
+  if (!S.flags.maj5 && S.t > 0 && !Q.length) { S.flags.maj5 = 1; Q.push(maj5Modal()); }
 }
+const maj5Modal = () => ({e: '📖', cat: 'sys', title: 'Le mode histoire est là', text: `<div class="sgban">${sgBan(['snack'])}<div><small>Cinq chapitres, plusieurs fins</small><h2>La Sauce du daron</h2></div></div><p>Ton père s’effondre en plein service. Son snack croule sous les dettes. Et sa recette, elle, vaut de l’or.</p><p class="mut sm">L’histoire a sa propre sauvegarde. Ta partie en cours ne bouge pas.</p>`, choices: [{l: '📖 Commencer l’histoire', f: () => { H.sgnew(); return null; }}, {l: 'Plus tard', s: 'Elle t’attend dans l’onglet Plus et sur l’écran titre'}]});
 const maj4Modal = () => ({e: '🗺️', cat: 'sys', title: 'La carte est là', text: '<p>Dans l’onglet Empire, tu as maintenant une vraie carte. Tes restos sont des points, et chaque ville prend la couleur de celui qui la tient.</p><ul class="maj"><li><b>Touche une ville</b> pour voir qui domine, ce qu’il te manque, et ouvrir un resto directement dedans.</li><li><b>Une ville à toi</b> remplit mieux tes restos : +5 % de clients.</li><li><b>Tes rivaux contre-attaquent</b> : à toi de riposter.</li></ul>', choices: [{l: '🗺️ Voir la carte', f: () => { S.tab = 'empire'; S.rv = null; toTop(); return null; }}, {l: 'Plus tard'}]});
 function majModal() {
   const u = S.co && S.co.units.find(x => !(x.build > 0)), ch = [];
@@ -443,10 +446,10 @@ const H = {
   go: d => { const x = d.go.split(':'); if (x[0] === 'u') { openUnit(x[1], x[2]); render(); toTop(); return; } if (x[0] === 't') { S.tab = 'team'; TSUB = x[1]; if (x[2]) S.tu = x[2]; render(); toTop(); if (TSUB === 'chat') toChat(); return; } S.tab = d.go; if (d.go === 'work') S.rv = null; render(); toTop(); },
   act: d => { const r = doAct(d.id); flushNotes(); handleResult(r); if (S) save(); render(); },
   unit: d => { if (openUnit(d.id)) { save(); render(); toTop(); } },
-  uback: () => { S.rv = null; render(); toTop(); },
+  uback: () => { S.rv = null; if (S.story) S.tab = 'home'; render(); toTop(); },
   mgr: d => open1(personModal(d.id)),
   son: d => { sonSet(+d.v === 1); render(); },
-  ...LIVE_H(), ...MAP_H,
+  ...LIVE_H(), ...MAP_H, ...SGH,
   stake: d => { Q.unshift(stakeModal(d.id)); showModal(); },
   upg: d => { const r = buyUpg(d.id); toast(r); save(); render(); },
   ch: d => choose(+d.i),
@@ -460,7 +463,7 @@ const H = {
   mturf: d => { Q.unshift(turfModal(d.id)); showModal(); },
   mgang: d => { Q.unshift(gangModal(d.id)); showModal(); },
   next: () => {
-    const r = nextMonth(); if (!r) return;
+    if (S.story) return sgNext(); const r = nextMonth(); if (!r) return;
     const parts = ['📅 ' + dateStr()]; if (r.co && S.co && S.co.units.length) parts.push('boîte ' + sfmt(r.co.profit)); parts.push('poche ' + sfmt(r.dCash));
     toast(parts.join(' · ')); flushNotes(); render();
     if (!Q.length) toTop();
@@ -468,7 +471,7 @@ const H = {
   ngset: d => { NG[d.k] = d.v; render(); },
   ectry: d => { S.ectry = d.k; render(); },
   start: () => {
-    const slot = +(NG.slot || SLOT);
+    const slot = +(NG.slot || (SLOT > NSLOT ? nextFreeSlot() : SLOT));
     const o = {ctry: NG.ctry, name: (NG.name || '').trim() || 'Momo', sur: (NG.sur || '').trim() || 'Lefast', start: NG.start};
     if (NG.start === 'equipier') o.chain = NG.chain;
     if (NG.start === 'snack') Object.assign(o, {concept: NG.concept, brandName: (NG.brandName || '').trim() || BRAND_IDEAS[NG.concept][0], color: NG.color, kind: NG.kind, city: NG.city, loc: NG.loc});
@@ -480,11 +483,11 @@ const H = {
   slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (S && !S.over) save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
   slotnew: d => { NG.slot = +d.n; VIEW = 'start'; render(); toTop(); },
   slotdel: d => { const n = +d.n; Q.unshift({e: '🗑️', cat: 'sys', title: 'Supprimer l’emplacement ' + n + ' ?', text: '<p>La partie sera effacée pour de bon.</p>', choices: [{l: 'Oui, supprimer', f: () => { wipeSlot(n); return 'Emplacement ' + n + ' vidé.'; }}, {l: 'Annuler'}]}); showModal(); },
-  newgame: () => { if (S && !S.over) save(); NG.slot = S && S.over ? SLOT : nextFreeSlot(); VIEW = 'start'; Q = []; render(); toTop(); },
+  newgame: () => { if (S && !S.over) save(); NG.slot = S && S.over && SLOT <= NSLOT ? SLOT : nextFreeSlot(); VIEW = 'start'; Q = []; render(); toTop(); },
   export: () => { const code = exportCode(); Q.unshift({e: '📋', cat: 'sys', title: 'Code de sauvegarde', text: `<p class="mut">Garde ce code quelque part (notes, mail à toi-même). Colle-le plus tard avec « Coller un code ».</p><textarea class="code" readonly rows="5">${esc(code)}</textarea>`, choices: [{l: '📋 Copier le code', f: () => { try { navigator.clipboard.writeText(code).then(() => toast('Code copié !'), () => toast('Copie refusée : sélectionne le texte à la main.')); } catch (e) { toast('Copie refusée : sélectionne le texte à la main.'); } return 'keep'; }}, {l: 'Fermer'}]}); showModal(); },
   import: () => { Q.unshift({e: '📥', cat: 'sys', title: 'Coller un code', text: `<p class="mut">La partie de l’emplacement ${SLOT} sera remplacée.</p><textarea class="code" data-k="code" rows="5" placeholder="Colle ton code ici"></textarea>`, choices: [{l: 'Importer', f: v => { const o = importCode(v.code || ''); if (!o) return '⚠️ Code invalide.'; S = o; save(); return '✅ Partie importée !'; }}, {l: 'Annuler'}]}); showModal(); }
 };
-function nextFreeSlot() { for (let n = 1; n <= NSLOT; n++) if (n !== SLOT && !readSlot(n)) return n; return SLOT; }
+function nextFreeSlot() { for (let n = 1; n <= NSLOT; n++) if (n !== SLOT && !readSlot(n)) return n; return SLOT > NSLOT ? 1 : SLOT; }
 // Mode diagnostic : ajoute ?debug=1 à l'adresse pour voir ce qui se passe à chaque appui
 const DEBUG = /[?&]debug=1/.test(location.search);
 function dbg(t) { if (!DEBUG) return; let d = document.getElementById('dbg'); if (!d) { d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#7f7;font:11px/1.3 monospace;padding:4px 6px;max-height:34vh;overflow:auto;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(d); } d.textContent = (t + '\n' + d.textContent).slice(0, 3000); }
@@ -498,6 +501,7 @@ document.addEventListener('click', e => {
   try { f(b.dataset, b); if (DEBUG) dbg('  → ok · Q=' + Q.length + ' · t=' + (S ? S.t : '-')); } catch (err) { console.error(err); dbg('  → ERREUR ' + err.message); toast('⚠️ Oups : ' + err.message); }
 });
 document.addEventListener('keydown', e => {
+  if (SC && !GM && [' ', 'Enter', 'ArrowRight'].includes(e.key) && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') { e.preventDefault(); const el = document.getElementById('scene'); if (el) el.click(); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); e.target.click(); }
   if (e.key === 'Escape' && Q.length) { const m = Q[0], last = (m.choices || []).length - 1; const c = (m.choices || [])[last]; if (c && !c.f && /Fermer|Annuler|Non|Pas/.test(c.l)) choose(last); }
 });

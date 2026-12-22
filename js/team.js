@@ -30,6 +30,7 @@ function teamMods(u) {
     T: clamp((g('caisse') - 48) / 900 + (g('montage') - 48) / 1300, -0.04, 0.07), cost: sum(T, p => p.bonus || 0) * S.eco.infl, food: pl === 'renta' ? 0.992 : 1};
 }
 function leaveTeam(p, how, u) {
+  if (p.st) return;   // les personnages de l'histoire ne s'en vont que dans l'histoire
   const mate = isMate(p); u = u || unitById(p.unit);
   if (mate) { S.job.mates = S.job.mates.filter(x => x !== p.id); const n = freshPerson('mate', {}, jobTeam()); S.job.mates.push(n.id); joinBonds(n, jobTeam()); }
   if (u && u.posts) for (const k in u.posts) if (u.posts[k] === p.id) delete u.posts[k];
@@ -103,6 +104,7 @@ function personBtns(p) {
     a.push(['warn', '⚠️', 'Avertissement', U('warn')], ['fire', '📦', 'Se séparer', false]);
   }
   if (p.role === 'mgr') { a.push(['praise', '👏', 'Féliciter', U('praise')]); if (u) a.push(['focus', '🎯', 'Fixer une priorité', false]); a.push(['contract', '🗂️', 'Contrat et affectation', false]); }
+  if (S.story) { const ok = p.st ? ['talk', 'bday', 'joke', 'help', 'praise', 'train', 'money', 'peace', 'report', 'idea', 'favor'] : ['talk', 'bday', 'joke', 'help', 'peace', 'drink']; return a.filter(x => ok.includes(x[0])); }
   if ((B || J || C) && S.mil.on) a.push(['shadow', '🕶️', 'Un autre genre de taf', U('shadow') || (r < 60 ? 'Il faut plus de confiance (60)' : S.mil.crew.length >= crewMax() ? 'Équipe de l’ombre au complet' : false)]);
   return a;
 }
@@ -160,6 +162,7 @@ function flirtModal(p) {
 function personAct(id, k, v) {
   const p = vivify(PP(id)); if (!p) return null; const b = personBtns(p).find(x => x[0] === k); if (!b) return null; if (b[3]) return String(b[3]); if (JAILED()) return 'Impossible depuis ta cellule';
   const u = unitById(p.unit), back = () => personModal(id), R = (o, t, mine) => talkEnd(p, mine ? esc(G(p, mine)) : '', Gh(p, t), chips(E(p, o))), L = TR(p).like;
+  if (k === 'talk' && p.st && typeof sgTalk === 'function') { useP('talk', p); return sgTalk(p); }
   if (k === 'talk') { if (!storyDue(p)) useP('talk', p); S.flags.talks = (S.flags.talks || 0) + 1; if (S.flags.talks >= 30) ach('bavard'); return talkModal(p); }
   if (k === 'joke') return jokeModal(p); if (k === 'bday') return bdayModal(p);
   if (k === 'help') return scn(p, pick(['« Franchement, là, je suis au bout. »', '« T’aurais pas cinq minutes ? Ou une vie de rechange ? »', '« J’ai encore la plonge et les poubelles… »']), [

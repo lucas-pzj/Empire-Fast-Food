@@ -20,19 +20,19 @@ async function initCloud() {
     const id = db && user ? await user.id() : null;
     if (!db || !id) { CLOUD.state = 'off'; clearTimeout(to); return; }
     CLOUD.db = db; CLOUD.id = id;
-    const snaps = await Promise.all([1, 2, 3].map(n => db.doc('data/users/' + id + '/slot' + n).get().catch(() => null)));
+    const snaps = await Promise.all([1, 2, 3, SGSLOT].map(n => db.doc('data/users/' + id + '/slot' + n).get().catch(() => null)));
     snaps.forEach((s, i) => { if (s && s.exists) { try { const o = ensure(JSON.parse(s.data().json)); if (o) CLOUD.saves[i + 1] = o; } catch (e) {} } });
     CLOUD.state = 'on';
     const c = CLOUD.saves[SLOT];
-    if (c && (!S || (c.savedAt || 0) > (S.savedAt || 0) + 2000) && !Q.length) { S = c; VIEW = 'game'; render(); toast('☁️ Partie récupérée depuis ton compte'); }
-    else { if (S && (!c || (S.savedAt || 0) > (c.savedAt || 0))) cloudWrite(SLOT, JSON.stringify(S)); render(true); }
+    if (c && (!S || (c.savedAt || 0) > (S.savedAt || 0) + 2000) && !Q.length && !SC && !GM) { S = c; VIEW = 'game'; render(); toast('☁️ Partie récupérée depuis ton compte'); }
+    else { if (S && (!c || (S.savedAt || 0) > (c.savedAt || 0))) cloudWrite(SLOT, sjson()); render(true); }
   } catch (e) { CLOUD.state = 'off'; }
   clearTimeout(to);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && S && CLOUD.db) { clearTimeout(CLOUD.timer); cloudWrite(SLOT, JSON.stringify(S)); }
+  if (document.visibilityState === 'hidden' && S && CLOUD.db) { clearTimeout(CLOUD.timer); cloudWrite(SLOT, sjson()); }
 });
-try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({slot: SLOT, s: S})); } catch (e) {}
+try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({slot: SLOT, s: S ? JSON.parse(sjson()) : null})); } catch (e) {}
 {
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});

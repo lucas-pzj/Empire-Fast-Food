@@ -50,6 +50,15 @@ const SONS = {
   tap: () => { sonNote(220, 0, 0.05, 0.16, 'square'); },
   win: () => { [523, 659, 784, 1047].forEach((f, i) => sonNote(f, i * 0.1, i === 3 ? 0.5 : 0.16, 0.18, 'triangle')); },
   rec: () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => sonNote(f, i * 0.09, i === 5 ? 0.7 : 0.16, 0.18, 'triangle')); },
+  coup: () => { sonNote(88, 0, 0.42, 0.34, 'sine', 42); sonHiss(0, 0.16, 0.2, 'lowpass', 420); },
+  coeur: () => { for (const t of [0, 0.9, 1.8]) sonNote(880, t, 0.1, 0.09, 'sine'); },
+  porte: () => { sonNote(1760, 0, 0.35, 0.1, 'triangle'); sonNote(1397, 0.14, 0.5, 0.1, 'triangle'); },
+  verre: () => { sonHiss(0, 0.22, 0.2, 'highpass', 5200); for (const [f, t] of [[2400, 0], [3100, 0.05], [2750, 0.11]]) sonNote(f, t, 0.12, 0.08, 'triangle'); },
+  foule: () => { sonHiss(0, 1.5, 0.12, 'bandpass', 1100, 0.6); sonHiss(0.1, 1.2, 0.08, 'bandpass', 2100, 0.9); },
+  pluie: () => { sonHiss(0, 1.8, 0.06, 'highpass', 2600); },
+  tel: () => { for (const t of [0, 0.12, 0.5, 0.62]) sonNote(1046, t, 0.09, 0.1, 'square'); },
+  elise: () => { [[1319, 0], [1245, 0.17], [1319, 0.34], [1245, 0.51], [1319, 0.68], [988, 0.85], [1175, 1.02], [1047, 1.19], [880, 1.36]].forEach(([f, t]) => sonNote(f * 1.012, t, 0.2, 0.09, 'square')); },
+  marteau: () => { for (const t of [0, 0.34]) { sonNote(210, t, 0.12, 0.26, 'square', 120); sonHiss(t, 0.07, 0.16, 'lowpass', 900); } },
   lose: () => { [392, 370, 349, 311].forEach((f, i) => sonNote(f, i * 0.2, i === 3 ? 0.7 : 0.2, 0.16, 'sawtooth')); }
 };
 function sfx(k, x) { if (!SON.on || !SON.c || SON.c.state !== 'running') return; try { SONS[k](x || 0); } catch (e) {} }

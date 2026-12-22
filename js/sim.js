@@ -9,7 +9,7 @@ function unitBrand(u) {
   return {own: false, N: r.N, Q: r.Q, P: r.P, cc: R.cc, c1: R.c1, c2: R.c2, name: R.n, roy: R.fr.roy + (r.royPlus || 0)};
 }
 function crewNeed(u) { return KINDS[u.kind].crew * (u.br === 'own' && S.co.upg.bornes ? 0.92 : 1); }
-function unitRent(u) { if (u.walls) return 0; return KINDS[u.kind].rent * CITIES[u.city].r * LOCS[u.loc].r * S.eco.infl * (u.kind === 'truck' ? 0.8 : 1); }
+function unitRent(u) { if (u.walls) return 0; return KINDS[u.kind].rent * CITIES[u.city].r * LOCS[u.loc].r * S.eco.infl * (u.kind === 'truck' ? 0.8 : 1) * (u.rk || 1); }
 const cty = u => ALLC[CITIES[u.city].k] || ALLC.fr;
 function wageCost(u) { return 2300 * S.eco.infl * (cty(u).w || 1) * [1, 1.06, 1.15][u.wage || 0]; }
 function capFactor(u) { return (0.72 + 0.28 * u.eq / 100) * (u.late ? 1.08 : 1); }
@@ -59,7 +59,7 @@ function calcUnit(u, over) {
   const paid = Math.max(0, crew - (bossOnSite(u) ? 1 : 0));
   const staff = paid * w * (1 - S.crime.black * 0.4) + crew * [0, 45, 110][u.train || 0] * S.eco.infl + (mgr ? mgr.sal : 0) + (u.late ? paid * w * 0.06 : 0) + M.cost;
   const rent = unitRent(u);
-  const other = 0.075 * ca + K.fx * S.eco.infl * (u.closed > 0 || u.build > 0 ? 0.5 : 1);
+  const other = 0.075 * ca + K.fx * S.eco.infl * (u.closed > 0 || u.build > 0 ? 0.5 : 1) + (u.xc || 0);
   const maint = 0.012 * ca + (100 - u.eq) * 12 * (K.cap / 15500);
   const mk = u.mk || 0;
   const deliv = u.delivery ? 0.3 * (b.cc === 'pizza' ? 0.38 : 0.2) * ca : 0;

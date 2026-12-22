@@ -47,7 +47,7 @@ function chatNew(k, T, isU) {
   if (!pool.length) return; const key = pick(pool), D = CHATS[key], sh = T.slice().sort(() => Math.random() - 0.5); if (key === 'demission') sh.sort((a, b) => a.mood - b.mood); if (key === 'ecole') sh.sort((a, b) => (b.sit === 'solo') - (a.sit === 'solo'));
   C.th.push({k: key, w: [sh[0].id, sh[1].id, (sh[2] || sh[0]).id], t: S.t, a: null}); if (C.th.length > 16) C.th.shift(); C.un = (C.un || 0) + 1;
 }
-const chatUnread = k => S.chat && S.chat[k] ? S.chat[k].th.filter(x => x.a == null && x.t >= S.t - 1 && x.w.every(id => PP(id))).length : 0;
+const chatUnread = k => S.story && k !== 'job' ? 0 : S.chat && S.chat[k] ? S.chat[k].th.filter(x => x.a == null && x.t >= S.t - 1 && x.w.every(id => PP(id))).length : 0;
 function chatTxt(w, t, me2) { const P = {a: PP(w[0]), b: PP(w[1]), c: PP(w[2])}; return t.replace(/\{([abc])\}/g, (_, x) => first(P[x])).replace(/\{me\}/g, S.name); }
 function chatHtml(k) {
   const C = chatOf(k), th = C.th.filter(x => CHATS[x.k] && x.w.every(id => PP(id))).slice(-7).filter((x, i, a) => x.a == null && x.t >= S.t - 1 || i >= a.length - 4); C.un = 0; let first1 = true;

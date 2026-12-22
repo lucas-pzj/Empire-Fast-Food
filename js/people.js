@@ -125,12 +125,13 @@ const BGS = ['#ffd58a', '#a9d8ff', '#ffc2b5', '#c9e8b4', '#d9c8ff', '#ffe08a', '
 // tout ce qui rend une tête unique ; p.fs change le tirage quand deux collègues se ressemblent trop
 function faceBits(p) {
   const id = (p.id || p.n) + (p.fs || ''), h = hsh(id), z = hsh('z' + id), m = /[\u{1F3FB}-\u{1F3FF}]/u.exec(p.e || ''), tone = m ? m[0] : '\u{1F3FC}', dark = /[\u{1F3FE}\u{1F3FF}]/u.test(tone), light = /[\u{1F3FB}\u{1F3FC}]/u.test(tone) && !!m;
-  const f = p.g === 'f', age = p.age || 25, st = (h >>> 7) % 6, full = !f && (h >>> 11) % 4 === 0;
-  return {h, z, f, st, sk: SKIN[tone], bg: BGS[h % BGS.length],
+  const f = p.g === 'f', age = p.age || 25, st = p.fx && p.fx.st != null ? p.fx.st : (h >>> 7) % 6, full = !f && (h >>> 11) % 4 === 0;
+  const r = {h, z, f, st, sk: SKIN[tone], bg: BGS[h % BGS.length],
     hc: age > 52 ? '#a9a4a0' : /👱/u.test(p.e || '') ? '#e0b24f' : /🦰/u.test(p.e || '') ? '#b9552b' : dark ? '#211815' : light ? ['#2b1d18', '#5a3823', '#8a5a33', '#3b2a22', '#d3a54c'][h % 5] : ['#1f1715', '#3a251b', '#2b1d18'][h % 3],
     beard: f || age < 20 ? '' : full ? 'full' : ['mous', 'goat', 'stub', '', '', '', ''][(z >>> 3) % 7],
     long: !f && st !== 1 && st !== 5 && z % 6 === 0, bangs: f && (z >>> 15) % 3 === 0,
     gl: (h >>> 14) % 5 === 0, frk: light && (z >>> 7) % 5 === 0, ear: (z >>> 11) % (f ? 3 : 7) === 0, cap: ['back', 'visor', '', '', '', ''][(z >>> 19) % 6], old: age > 46};
+  return p.fx ? Object.assign(r, p.fx) : r;   // les persos de l'histoire ont une tête choisie
 }
 const faceSig = p => { const x = faceBits(p); return [p.g, x.sk, x.f ? ([0, 1, 5].includes(x.st) ? 'l' : x.st) + (x.bangs ? 'b' : '') : x.long ? 'L' : x.st, x.beard, x.gl].join(); };
 // pas de sosies dans la même équipe
@@ -155,7 +156,7 @@ function faceIn(p, o) {
   if (o.cap && x.cap === 'visor') s += hair + `<path d="M12.3 17.2q11.7-4.4 23.4 0v2.3q-11.7-3.6-23.4 0z" fill="${o.cap}"/><path d="M11.2 18.7q12.8-5 25.6 0-12.8-1.8-25.6 0z" fill="rgba(0,0,0,.3)"/>`;
   else if (o.cap) s += `<path d="M12.5 17c0-12 23-12 23 0z" fill="${o.cap}"/>` + (x.cap === 'back' ? `<path d="M18.8 17a5.2 4.3 0 0 1 10.4 0z" fill="${f || st !== 5 ? hc : sk}"/><path d="M18 17h12" stroke="${o.cap}" stroke-width="2"/><path d="M18 17h12" stroke="rgba(0,0,0,.25)" stroke-width="2"/>` : `<rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="${o.cap}"/><rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="rgba(0,0,0,.28)"/>`) + `<path d="M12.5 17c0-12 23-12 23 0z" fill="none" stroke="rgba(255,255,255,.25)"/>`;
   else s += hair;
-  const y = 23.5, br = mood < 30 ? ['M17 19.5l5 1.8', 'M31 19.5l-5 1.8'] : mood > 74 ? ['M17 19.4q2.5-1.6 5 0', 'M26 19.4q2.5-1.6 5 0'] : ['M17 19.8h5', 'M26 19.8h5'];
+  const y = 23.5, br = o.exp === 'o' ? ['M17 17.6q2.5-1.9 5 0', 'M26 17.6q2.5-1.9 5 0'] : o.exp === 'tear' ? ['M17 20.4l5-1.5', 'M31 20.4l-5-1.5'] : mood < 30 ? ['M17 19.5l5 1.8', 'M31 19.5l-5 1.8'] : mood > 74 ? ['M17 19.4q2.5-1.6 5 0', 'M26 19.4q2.5-1.6 5 0'] : ['M17 19.8h5', 'M26 19.8h5'];
   if (x.bangs || (!f && st === 3)) { br[0] = br[0].replace(/M(\S+) 19\.\d/, 'M$1 21'); br[1] = br[1].replace(/M(\S+) 19\.\d/, 'M$1 21'); }
   s += `<path d="${br[0]}${br[1]}" stroke="${hc === '#a9a4a0' ? '#7b7672' : hc}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
   s += (p.nrj != null && p.nrj < 25) ? `<path d="M17.5 ${y}h4M26.5 ${y}h4" stroke="#2a1a14" stroke-width="1.6" stroke-linecap="round"/>` : `<g class="eye"><circle cx="19.6" cy="${y}" r="1.6" fill="#2a1a14"/><circle cx="28.4" cy="${y}" r="1.6" fill="#2a1a14"/></g>`;
@@ -163,8 +164,10 @@ function faceIn(p, o) {
   if (x.frk) s += `<g fill="#b5683c" opacity=".7"><circle cx="17" cy="26.6" r=".55"/><circle cx="18.8" cy="27.4" r=".55"/><circle cx="20.3" cy="26.5" r=".55"/><circle cx="27.7" cy="26.5" r=".55"/><circle cx="29.2" cy="27.4" r=".55"/><circle cx="31" cy="26.6" r=".55"/></g>`;
   if (x.gl) s += `<g fill="none" stroke="#3a2a24" stroke-width="1.1"><circle cx="19.6" cy="${y}" r="3.9"/><circle cx="28.4" cy="${y}" r="3.9"/><path d="M23.5 ${y}h1"/></g>`;
   if (x.beard === 'mous') s += `<path d="M18.3 28q2.7-2.5 5.7-1 3-1.5 5.7 1-3 .9-5.7 0-2.7.9-5.7 0z" fill="${hc}"/>`;
-  const dy = x.beard === 'mous' ? 1.2 : 0, mo = mood >= 72 ? '<path d="M19 28.5q5 5.5 10 0z" fill="#fff" stroke="#7a2e22" stroke-width="1"/>' : mood >= 50 ? '<path d="M20 29.2q4 2.8 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>' : mood >= 32 ? '<path d="M20.5 30h7" stroke="#7a2e22" stroke-width="1.5" stroke-linecap="round"/>' : '<path d="M20 31.2q4-3.4 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
-  s += dy ? `<g transform="translate(0 ${dy})">${mo}</g>` : mo;
+  const dy = x.beard === 'mous' ? 1.2 : 0, mo = o.exp === 'o' ? '<ellipse cx="24" cy="30" rx="2.7" ry="3.3" fill="#7a2e22"/>' : mood >= 72 ? '<path d="M19 28.5q5 5.5 10 0z" fill="#fff" stroke="#7a2e22" stroke-width="1"/>' : mood >= 50 ? '<path d="M20 29.2q4 2.8 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>' : mood >= 32 ? '<path d="M20.5 30h7" stroke="#7a2e22" stroke-width="1.5" stroke-linecap="round"/>' : '<path d="M20 31.2q4-3.4 8 0" stroke="#7a2e22" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+  if (x.side) s += `<g fill="${hc}"><circle cx="13.4" cy="20.5" r="2.7"/><circle cx="13" cy="24" r="2.2"/><circle cx="34.6" cy="20.5" r="2.7"/><circle cx="35" cy="24" r="2.2"/></g>`;
+  s += `<g class="mth"${dy ? ` transform="translate(0 ${dy})"` : ''}>${mo}</g>`;
+  if (o.exp === 'tear') s += '<path class="tear" d="M17.3 26q-2.300 3.700 0 5 2.300-1.300 0-5z" fill="#7cc7ff"/>'.replace(/2\.300/g, '2.3').replace('3.700', '3.7');
   if (mood >= 80) s += '<circle cx="16.5" cy="27.5" r="1.8" fill="#ff7a6b" opacity=".35"/><circle cx="31.5" cy="27.5" r="1.8" fill="#ff7a6b" opacity=".35"/>';
   return s;
 }

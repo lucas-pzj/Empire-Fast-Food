@@ -61,8 +61,8 @@ function tabTeam() {
   const J = !!S.job, C = !!(S.co && S.co.units.length), nBook = contacts().filter(p => storyDue(p) && relOf(p) >= 60).length;
   if (!J && !C) return card('👥 Équipe', '<p class="mut">Pas encore d’équipe. Trouve un job ou ouvre ton premier point de vente.</p>') + bookHtml();
   if (J) {
-    jobInit(); const j = S.job, T = jobTeam(), b = PP(j.boss), lead = j.rank >= 3 && j.rank <= 6, tabs = [['gens', '👥', 'Collègues', T.filter(storyDue).length + (b && storyDue(b) ? 1 : 0)], ['chat', '💬', 'Groupe', chatUnread('job')], ['cou', '🤫', 'Coulisses', j.iss && !j.iss.r ? 1 : 0]].concat(lead ? [['lead', '📣', 'Diriger', 0]] : [], [['book', '📒', 'Carnet', nBook]]); if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
-    return subTabs('tsub', tabs, TSUB, lead ? '' : 'n4') + (TSUB === 'chat' ? `<div style="margin-top:12px">${chatHtml('job')}</div>` : TSUB === 'cou' ? backHtml() : TSUB === 'lead' ? leadHtml() : TSUB === 'book' ? bookHtml() :
+    jobInit(); const j = S.job, T = jobTeam(), b = PP(j.boss), lead = j.rank >= 3 && j.rank <= 6, tabs = [['gens', '👥', 'Collègues', T.filter(storyDue).length + (b && storyDue(b) ? 1 : 0)], ['chat', '💬', 'Groupe', chatUnread('job')], ['cou', '🤫', 'Coulisses', j.iss && !j.iss.r ? 1 : 0]].concat(lead ? [['lead', '📣', 'Diriger', 0]] : [], S.story ? [] : [['book', '📒', 'Carnet', nBook]]); if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
+    return subTabs('tsub', tabs, TSUB, lead ? '' : S.story ? 'n3' : 'n4') + (TSUB === 'chat' ? `<div style="margin-top:12px">${chatHtml('job')}</div>` : TSUB === 'cou' ? backHtml() : TSUB === 'lead' ? leadHtml() : TSUB === 'book' ? bookHtml() :
       card('👥 Tes collègues', '<p class="lbl">Touche quelqu’un pour lui parler.</p>' + team2(T) + acts(['aider'])) + (b ? card('🧑‍💼 Ton manager', team2([b]) + acts(['lecher'])) : '') + bondsHtml(T, 'job'));
   }
   const U = S.co.units; let u = unitById(S.tu); if (!u || u.build > 0) u = U.find(x => !(x.build > 0)) || null; if (u) S.tu = u.id; const M = managers();
