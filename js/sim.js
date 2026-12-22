@@ -2,7 +2,7 @@
 // ===================== SIMULATION : UN MOIS DE JEU =====================
 
 // ---------- Points de vente ----------
-function brandQ() { const co = S.co, b = co.brand; return clamp(TIERS[b.tier].q + b.rd + (co.upg.cuisine ? 5 : 0) - (S.crime.cut ? 12 : 0), 5, 98); }
+function brandQ() { const co = S.co, b = co.brand; const m = menuMods(), f = supMods(); return clamp(TIERS[b.tier].q + b.rd + (co.upg.cuisine ? 5 : 0) - (S.crime.cut ? 12 : 0) + (m ? m.q : 0) + (f ? f.q : 0), 5, 98); }
 function unitBrand(u) {
   if (u.br === 'own') { const b = S.co.brand; return {own: true, N: b.N, Q: brandQ(), P: b.P, cc: b.cc, c1: b.c1, c2: b.c2, name: b.name, roy: 0}; }
   const r = S.rivals[u.br], R = RIVALS[u.br];
@@ -21,12 +21,12 @@ function bossOnSite(u) {
 }
 function calcUnit(u, over) {
   const co = S.co, K = KINDS[u.kind], C = CITIES[u.city], L = LOCS[u.loc], b = unitBrand(u), CC = CONCEPTS[b.cc];
-  const crew = over && over.crew != null ? over.crew : u.crew;
+  const crew = over && over.crew != null ? over.crew : u.crew, M = unitMods(u);
   const mgr = u.mgr ? S.ppl[u.mgr] : null;
   const uk = CITIES[u.city].k, home = b.own ? (co.brand.ctry || 'fr') : RIVALS[u.br].ctry;
   const known = uk === home || (b.own && co.intl[uk]) || (!b.own && GLOBAL_CHAINS.includes(u.br)) ? 1 : 0.6;
   const N = Math.min(100, b.N * known + (u.fame || 0) * (1 - b.N * known / 100));
-  const Qv = clamp(b.Q + (u.train || 0) * 1.5 + (mgr ? (mgr.comp - 50) * 0.06 : 0), 3, 99);
+  const Qv = clamp(b.Q + (u.train || 0) * 1.5 + (mgr ? (mgr.comp - 50) * 0.06 : 0) + M.q, 3, 99);
   const P = b.P;
   const nf = 0.4 + 0.8 * N / 100, qf = 0.7 + 0.5 * Qv / 100, rf = 0.6 + 0.12 * u.R;
   const pf = Math.pow(P, -(2.4 - Qv / 100));
@@ -42,21 +42,21 @@ function calcUnit(u, over) {
   const same = co.units.filter(v => v.city === u.city).length;
   const slots = Math.max(3, Math.round(C.p * 8));
   const cann = Math.max(0.55, 1 - 0.35 * Math.max(0, same - 1) / slots);
-  const D = u.closed > 0 || u.build > 0 ? 0 : K.base * C.p * L.d * nf * qf * rf * pf * mkf * x * season * S.eco.conf * cann * (1 + (u.boost || 0)) / (C.c * (1 + (u.cpt || 0)));
+  const D = u.closed > 0 || u.build > 0 ? 0 : K.base * C.p * L.d * nf * qf * rf * pf * mkf * x * season * S.eco.conf * cann * (1 + (u.boost || 0)) * M.dem / (C.c * (1 + (u.cpt || 0)));
   const need = crewNeed(u);
-  const cap = K.cap * Math.min(1.08, crew / need) * capFactor(u);
+  const cap = K.cap * Math.min(1.08, crew / need) * capFactor(u) * M.cap;
   const served = Math.min(D, cap);
   const load = cap > 0 ? D / cap : 9;
   const speed = load < 0.85 ? 1 : Math.max(0, 1 - (load - 0.85) * 1.6);
-  const ticket = CC.t * P * S.eco.infl * (cty(u).rate || 1) * (1 + 0.025 * (u.train || 0)) * (b.own && co.upg.bornes ? 1.06 : 1);
+  const ticket = CC.t * P * S.eco.infl * (cty(u).rate || 1) * (1 + 0.025 * (u.train || 0)) * (b.own && co.upg.bornes ? 1.06 : 1) * M.tick;
   const ca = served * ticket;
   let fm = (b.own ? TIERS[co.brand.tier].f : 1) * S.eco.commo * S.eco.infl * (0.4 + 0.6 * (cty(u).rate || 1));
   if (b.own) { if (co.upg.centrale) fm *= 0.93; if (co.upg.cuisine) fm *= 0.95; if (co.upg.usine) fm *= 0.92; if (S.crime.cut) fm *= 0.85; }
-  if (co.nego && co.nego.m > 0) fm *= 1 - co.nego.v;
+  if (co.nego && co.nego.m > 0) fm *= 1 - co.nego.v; fm *= M.food;
   const food = served * CC.t * CC.f * fm;
   const w = wageCost(u);
   const paid = Math.max(0, crew - (bossOnSite(u) ? 1 : 0));
-  const staff = paid * w * (1 - S.crime.black * 0.4) + crew * [0, 45, 110][u.train || 0] * S.eco.infl + (mgr ? mgr.sal : 0) + (u.late ? paid * w * 0.06 : 0);
+  const staff = paid * w * (1 - S.crime.black * 0.4) + crew * [0, 45, 110][u.train || 0] * S.eco.infl + (mgr ? mgr.sal : 0) + (u.late ? paid * w * 0.06 : 0) + M.cost;
   const rent = unitRent(u);
   const other = 0.075 * ca + K.fx * S.eco.infl * (u.closed > 0 || u.build > 0 ? 0.5 : 1);
   const maint = 0.012 * ca + (100 - u.eq) * 12 * (K.cap / 15500);
@@ -64,29 +64,29 @@ function calcUnit(u, over) {
   const deliv = u.delivery ? 0.3 * (b.cc === 'pizza' ? 0.38 : 0.2) * ca : 0;
   const roy = b.roy * ca;
   const cost = u.build > 0 ? rent + K.fx * S.eco.infl * 0.5 : food + staff + rent + other + maint + mk + deliv + roy;
-  return {D, cap, served, load, speed, ticket, ca, food, staff, rent, other, maint, mk, deliv, roy, cost, ebe: ca - cost, N, Q: Qv, P, need};
+  return {D, cap, served, load, speed, ticket, ca, food, staff, rent, other, maint, mk, deliv, roy, cost, ebe: ca - cost, N, Q: Qv, P, need, M};
 }
 // Effectif qui sert toute la demande sans surcharger l'équipe
 function autoCrew(u) {
   const need = crewNeed(u), r = calcUnit(u, {crew: need});
-  const t = Math.ceil(need * r.D / (KINDS[u.kind].cap * capFactor(u) * 0.86));
+  const t = Math.ceil(need * r.D / (KINDS[u.kind].cap * capFactor(u) * r.M.cap * 0.86));
   u.crew = clamp(t, 1, Math.ceil(need * 1.08));
   return u.crew;
 }
 function stepUnit(u, r, solo) {
   if (u.build > 0) { u.build--; if (!u.build) note('🎉 Ouverture de ' + unitName(u) + ' !'); u.last = {D: 0, cap: 0, served: 0, ca: 0, ebe: Math.round(r.ebe), ticket: 0, food: 0, staff: 0, rent: Math.round(r.rent), other: Math.round(r.cost - r.rent), deliv: 0, roy: 0, load: 0, build: true}; u.hist.push({ca: 0, ebe: u.last.ebe}); if (u.hist.length > 12) u.hist.shift(); return; }
-  const co = S.co, need = crewNeed(u), mgr = u.mgr ? S.ppl[u.mgr] : null;
+  const co = S.co, need = crewNeed(u), mgr = u.mgr ? S.ppl[u.mgr] : null, M = r.M;
   const ratio = Math.min(1.1, u.crew / need);
   const lead = mgr ? mgr.comp * 0.22 : solo ? 12 : -8;
   const easy = Math.min(1, 0.95 / Math.max(0.3, r.load));
-  const ct = 42 + 28 * easy + 7 * (u.train || 0) + lead + (co.upg.academie ? 8 : 0) - (r.load > 1 ? 10 : 0) - (S.crime.cut ? 6 : 0);
+  const ct = 42 + 28 * easy + 7 * (u.train || 0) + lead + (co.upg.academie ? 8 : 0) - (r.load > 1 ? 10 : 0) - (S.crime.cut ? 6 : 0) + M.clean;
   u.clean = clamp(u.clean + (ct - u.clean) * 0.25 + rnd(-3, 3));
   u.eq = clamp(u.eq - 0.85 - (r.load > 0.95 ? 0.35 : 0) - (u.late ? 0.2 : 0));
   const mt = 48 + [-6, 4, 13][u.wage || 0] + 5 * (u.train || 0) + (mgr ? (mgr.comp - 50) * 0.2 : solo ? 4 : -6) -
-    Math.max(0, r.load - 0.95) * 40 - (ratio < 0.85 && r.load > 0.9 ? 10 : 0) - S.crime.black * 18 + (co.upg.academie ? 6 : 0) + (co.perk || 0);
+    Math.max(0, r.load - 0.95) * 40 - (ratio < 0.85 && r.load > 0.9 ? 10 : 0) - S.crime.black * 18 + (co.upg.academie ? 6 : 0) + (co.perk || 0) + M.mor;
   u.morale = clamp(u.morale + (mt - u.morale) * 0.2 + rnd(-2, 2));
   const value = clamp(0.5 + (0.7 + 0.6 * r.Q / 100 - r.P) * 1.2, 0, 1);
-  const T = 1 + 4 * clamp(0.38 * r.Q / 100 + 0.22 * u.clean / 100 + 0.22 * r.speed + 0.08 * u.morale / 100 + 0.1 * value, 0, 1);
+  const T = 1 + 4 * clamp(0.38 * r.Q / 100 + 0.22 * u.clean / 100 + 0.22 * r.speed + 0.08 * u.morale / 100 + 0.1 * value + M.T, 0, 1);
   if (u.closed <= 0) u.R = clamp(u.R + (T - u.R) * 0.18 + rnd(-0.05, 0.05) + (S.crime.fake > 0 ? 0.05 : 0), 1, 5);
   u.fame = clamp((u.fame || 0) + (u.R - 3.4) * 0.8 + 0.25, 0, 35);
   u.boost = Math.abs(u.boost) < 0.02 ? 0 : u.boost * 0.6;
@@ -154,7 +154,7 @@ function companyMonth() {
   const R = {ca: 0, ebe: 0, clients: 0, n: co.units.length};
   const unmanaged = co.units.filter(u => !u.mgr).length;
   const solo = unmanaged <= 2 && S.crime.prison <= 0;
-  for (const u of co.units) { if (u.auto !== false && !(u.build > 0)) autoCrew(u); const r = calcUnit(u); stepUnit(u, r, !u.mgr && solo); R.ca += r.ca; R.ebe += r.ebe; R.clients += r.served; }
+  for (const u of co.units) { restoPre(u); if (u.auto !== false && !(u.build > 0)) autoCrew(u); const r = calcUnit(u), bd = u.build > 0; stepUnit(u, r, !u.mgr && solo); if (!bd) restoMonth(u, r); R.ca += r.ca; R.ebe += r.ebe; R.clients += r.served; }
   brandMonth();
   if (co.nego && --co.nego.m <= 0) co.nego = null;
   const n = co.units.length + (co.fr ? co.fr.u * 0.15 : 0);
@@ -256,7 +256,7 @@ function careerMonth() {
 function eduMonth() {
   const c = S.edu.cur; if (!c) return;
   const E = EDU[c.k]; c.left--;
-  S.skill = clamp(S.skill + E.sk / E.m, 0, 100); S.stress = clamp(S.stress + 1.5);
+  S.skill = clamp(S.skill + E.sk / E.m, 0, 100); S.stress = clamp(S.stress + 2.5);
   if (E.p && E.monthly) { if (S.cash < 0) { S.edu.cur = null; note('🎓 Plus d’argent pour payer ta formation : tu arrêtes ' + E.n + '.'); return; } S.cash -= E.p / E.m; }
   if (c.left <= 0) { S.edu.done[c.k] = true; S.edu.cur = null; S.rep = clamp(S.rep + (E.rep || 0)); S.happy = clamp(S.happy + 8); note('🎓 Diplôme en poche : ' + E.n); logm('🎓 Tu valides : ' + E.n); }
 }
@@ -306,16 +306,6 @@ function crimeMonth() {
   if (c.mafia && S.co && S.co.units.length) { const g = Math.round(6000 * Math.sqrt(S.co.units.length) * S.eco.infl); S.cash += g; }
   if (S.heat > 15 && c.prison <= 0 && chance(S.heat / 100 * 0.2)) pushModal(controlModal());
 }
-function monthHours() {
-  if (S.crime.prison > 0) return 34;
-  let h;
-  if (S.job) h = 50 - (S.edu.cur ? 15 : 0);
-  else if (S.co && S.co.units.length) h = 78 - 12 * Math.min(3, S.co.units.filter(u => !u.mgr).length);
-  else h = 110 - (S.edu.cur ? 20 : 0);
-  h -= Math.min(15, S.kids.filter(k => kidAge(k) < 14).length * 5);
-  if (S.age > 70) h -= 10;
-  return Math.max(15, h);
-}
 
 // ---------- Fin d'année ----------
 function yearly() {
@@ -343,12 +333,12 @@ function nextMonth() {
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
   ecoMonth(); rivalsMonth();
   const R = companyMonth();
-  careerMonth(); eduMonth(); personalMonth(); crimeMonth(); milieuMonth();
+  careerMonth(); eduMonth(); personalMonth(); crimeMonth(); milieuMonth(); peopleMonth();
   if (S.m === 0) yearly();
   if (!S.over && !Q.some(m => m.big)) monthEvents();
   checkAch();
   if (!S.crime.gris && (S.t >= 3 || S.heat > 0)) { S.crime.gris = true; note('🕶️ Nouvel onglet : Magouilles. À tes risques et périls…'); }
-  S.used = {}; S.hours = monthHours();
+  S.used = {};
   const nw = netWorth(); S.hist.nw.push(Math.round(nw)); if (S.hist.nw.length > 480) S.hist.nw.shift();
   S.last = {dNW: Math.round(nw - nw0), dCash: Math.round(S.cash - cash0), dCo: S.co ? Math.round(S.co.cash - co0) : 0, co: R};
   save();

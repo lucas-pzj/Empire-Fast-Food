@@ -174,11 +174,11 @@ const LUX = {
   jet:     {n:'Jet privé', e:'✈️', p:18000000, u:140000, r:18}
 };
 const VACS = [
-  {k:'camping', n:'Camping dans le Sud', e:'⛺', p:650, s:18, h:10},
-  {k:'espagne', n:'Une semaine en Espagne', e:'🏖️', p:1800, s:26, h:14},
-  {k:'bali', n:'Deux semaines à Bali', e:'🌴', p:5200, s:36, h:20},
-  {k:'dubai', n:'Palace à Dubaï', e:'🏙️', p:14000, s:40, h:24},
-  {k:'croisiere', n:'Croisière privée', e:'🛳️', p:90000, s:50, h:30}
+  {k:'camping', n:'Camping dans le Sud', e:'⛺', p:650, s:18},
+  {k:'espagne', n:'Une semaine en Espagne', e:'🏖️', p:1800, s:26},
+  {k:'bali', n:'Deux semaines à Bali', e:'🌴', p:5200, s:36},
+  {k:'dubai', n:'Palace à Dubaï', e:'🏙️', p:14000, s:40},
+  {k:'croisiere', n:'Croisière privée', e:'🛳️', p:90000, s:50}
 ];
 
 // ---------- Formations ----------
@@ -281,15 +281,24 @@ const PRENOMS_F = ['Samia','Inès','Léa','Chloé','Sarah','Jessica','Manon','Ya
 const NOMS = ['Martin','Benali','Dubois','Diallo','Moreau','Haddad','Petit','Lefebvre','Traoré','Garcia','Roux','Mercier','Bensaïd','Fontaine','Leroy','Nguyen','Barbier','Kaci','Lambert','Rousseau','Faure','Da Silva','Cissé','Girard'];
 const FACES_H = ['👨🏻','👨🏽','👨🏾','👨🏿','🧔🏻','🧔🏽','👱🏼‍♂️','👨🏼'];
 const FACES_F = ['👩🏻','👩🏽','👩🏾','👩🏿','👱🏼‍♀️','👩🏼','👩🏻‍🦰','👩🏽‍🦱'];
+// like : ce qui marche avec eux, dans l'ordre [humour, écoute, franchise, motivation] ; aff : postes où ils sont naturellement bons
 const TRAITS = [
-  {k:'machine', n:'La machine', d:'Abat le boulot de deux personnes.'},
-  {k:'pause', n:'Le roi de la pause', d:'Toujours dehors « deux minutes ».'},
-  {k:'ancien', n:'L’ancien', d:'Était là avant tout le monde, connaît tous les secrets.'},
-  {k:'influ', n:'La star de TikTok', d:'Filme tout, peut faire le buzz… ou le bad buzz.'},
-  {k:'gratteur', n:'Le gratteur', d:'Les nuggets disparaissent quand il est là.'},
-  {k:'raleur', n:'Le râleur', d:'Syndiqué, connaît le code du travail par cœur.'},
-  {k:'tchatche', n:'Le tchatcheur', d:'Les clients l’adorent, il vend des menus XL à tout le monde.'},
-  {k:'perfect', n:'La perfectionniste', d:'Rien ne sort de la cuisine sans être parfait.'}
+  {k:'machine', n:'La machine', nf:'La machine', d:'Abat le boulot de deux personnes.', like:[0,-1,2,1], aff:{grill:20, montage:12}},
+  {k:'pause', n:'Le roi de la pause', nf:'La reine de la pause', d:'Toujours dehors « deux minutes ».', like:[2,1,-2,-1], aff:{caisse:4, grill:-6}},
+  {k:'ancien', n:'L’ancien', nf:'L’ancienne', d:'Était là avant tout le monde, connaît tous les secrets.', like:[0,2,1,-1], aff:{grill:12, frites:12, salle:6}},
+  {k:'influ', n:'La star de TikTok', nf:'La star de TikTok', d:'Filme tout, peut faire le buzz… ou le bad buzz.', like:[1,0,-1,2], aff:{caisse:12, salle:-8}},
+  {k:'gratteur', n:'Le gratteur', nf:'La gratteuse', d:'Les nuggets disparaissent quand le manager a le dos tourné.', like:[2,0,-2,0], aff:{frites:10}},
+  {k:'raleur', n:'Le râleur', nf:'La râleuse', d:'Connaît le code du travail par cœur.', like:[-1,2,1,-2], aff:{montage:8, salle:-6}},
+  {k:'tchatche', n:'Le tchatcheur', nf:'La tchatcheuse', d:'Les clients l’adorent, vend des menus XL à tout le monde.', like:[2,0,0,1], aff:{caisse:22, drive:14}},
+  {k:'perfect', n:'Le perfectionniste', nf:'La perfectionniste', d:'Rien ne sort de la cuisine sans être parfait.', like:[-2,1,2,0], aff:{montage:20, salle:10}},
+  {k:'timide', n:'Le timide', nf:'La timide', d:'Parle peu, mais retient tout.', like:[0,2,-2,1], aff:{grill:10, salle:12, caisse:-14}},
+  {k:'drama', n:'Le roi du drama', nf:'La reine du drama', d:'Avec un café froid, c’est la fin du monde.', like:[-1,2,-2,1], aff:{caisse:8}},
+  {k:'leader', n:'Le leader né', nf:'La leader née', d:'Prend les choses en main, même quand on ne lui demande rien.', like:[0,-1,2,1], aff:{drive:12, caisse:8}},
+  {k:'gaffeur', n:'Le gaffeur', nf:'La gaffeuse', d:'Un cœur en or et deux mains gauches.', like:[1,1,-1,2], aff:{frites:-8, salle:8}},
+  {k:'sportif', n:'Le sportif', nf:'La sportive', d:'Fait des squats en attendant les frites.', like:[1,-1,0,2], aff:{salle:14, drive:8}},
+  {k:'artiste', n:'L’artiste', nf:'L’artiste', d:'Dessine sur les sacs, rêve en service.', like:[1,2,-1,0], aff:{montage:14, drive:-6}},
+  {k:'comique', n:'Le comique', nf:'La comique', d:'Une vanne par minute, même pendant le rush.', like:[2,-1,0,0], aff:{caisse:12, drive:8}},
+  {k:'ambi', n:'L’ambitieux', nf:'L’ambitieuse', d:'Veut ta place, ou au moins celle d’à côté.', like:[-1,0,1,2], aff:{caisse:8, montage:8}}
 ];
 const BRAND_IDEAS = {
   burger:['Big Boss Burger','Le Comptoir du Burger','Burger Gang','Mamie Burger','Royal Bun'],
@@ -347,7 +356,29 @@ const ACH = [
   ['acquitte','⚖️','Acquitté','Gagner ton procès'],
   ['evade','🌙','La grande évasion','T’évader de prison'],
   ['range','🌅','Rangé des voitures','Quitter le milieu'],
-  ['heir','🧬','Dynastie','Continuer la partie avec ton héritier']
+  ['heir','🧬','Dynastie','Continuer la partie avec ton héritier'],
+  ['bavard','💬','Moulin à paroles','Discuter 30 fois avec ton entourage'],
+  ['confident','🫂','Confident','Aller au bout de l’histoire de quelqu’un'],
+  ['bff','🫶','À la vie, à la frite','Avoir un meilleur pote'],
+  ['groupe','📱','Pilier du groupe','Répondre à 20 discussions de groupe'],
+  ['eom','🏅','Employé du mois','Avoir ta photo au mur'],
+  ['tranche','⚖️','Ça, c’est tranché','Trancher 25 situations du quotidien'],
+  ['promoeq','🪜','Fabrique de talents','Faire monter quelqu’un en grade'],
+  ['maison','🧑‍💼','Promotion maison','Nommer directeur quelqu’un de ton équipe'],
+  ['fidele','🤝','Comme au bon vieux temps','Recruter un ancien collègue dans ta boîte'],
+  ['paix','🕊️','La paix des frites','Mettre fin à une grève en négociant'],
+  ['bascule','🌑','Double vie','Faire entrer un proche dans l’équipe de l’ombre'],
+  ['etoile','👨‍🍳','Trois étoiles et demie','Créer une recette notée 90 ou plus'],
+  ['carte','📖','Chef de la carte','Créer 5 recettes'],
+  ['stock','📦','Zéro gaspi','Réussir 6 commandes parfaites dans un resto'],
+  ['habitue','☕','Comme à la maison','Vivre l’histoire de 3 habitués'],
+  ['quartierco','🏘️','Maire de cœur','Avoir tout un quartier à 70 ou plus'],
+  ['goliath','🥊','Goliath est tombé','Faire fermer le concurrent d’en face'],
+  ['palace','✨','Resto de luxe','Avoir tout le matériel au maximum'],
+  ['defis','🎯','Chasseur de défis','Réussir 10 défis de resto'],
+  ['coupdefeu','🔥','Légende du rush','Faire 90 ou plus à un service en direct'],
+  ['acharne','⏱️','Accro au rush','Jouer 25 services en direct'],
+  ['curieux','❔','Accueil universel','T’occuper de 10 visiteurs surprises']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

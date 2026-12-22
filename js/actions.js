@@ -1,7 +1,7 @@
 'use strict';
 // ===================== ACTIONS DU JOUEUR, MENUS ET ASSISTANTS =====================
 const A = {};
-function act(id, o) { A[id] = Object.assign({id, h: 0, max: 3}, o); }
+function act(id, o) { A[id] = Object.assign({id, max: 1}, o); }
 function hourly() { return S.job ? jobSalary() / 151.67 : 12; }
 function canDo(id) {
   const a = A[id]; if (!a || !S) return 'Indisponible';
@@ -10,7 +10,6 @@ function canDo(id) {
   if (S.crime.prison > 0 && !a.jail) return 'Impossible depuis ta cellule';
   if (a.ok) { const r = a.ok(); if (r !== true) return r || 'Indisponible'; }
   if ((S.used[id] || 0) >= a.max) return a.max === 1 ? 'Déjà fait ce mois-ci' : 'Déjà fait ' + a.max + ' fois ce mois-ci';
-  if (a.h > S.hours) return 'Pas assez de temps libre ce mois-ci';
   const c = a.cost ? a.cost() : 0;
   if (c > 0 && (a.co ? (S.co ? S.co.cash : 0) : S.cash) < c) return a.co ? 'Pas assez de trésorerie dans la boîte' : 'Pas assez d’argent';
   return true;
@@ -18,7 +17,7 @@ function canDo(id) {
 function doAct(id, vals) {
   if (canDo(id) !== true) return null;
   const a = A[id], c = a.cost ? a.cost() : 0;
-  if (!a.menu) { S.used[id] = (S.used[id] || 0) + 1; S.hours -= a.h; if (c) { if (a.co) S.co.cash -= c; else S.cash -= c; } }
+  if (!a.menu) { S.used[id] = (S.used[id] || 0) + 1; if (c) { if (a.co) S.co.cash -= c; else S.cash -= c; } }
   return a.f(vals);
 }
 const isJob = () => S.job ? true : 'Tu n’as pas de job salarié';
@@ -26,14 +25,14 @@ const hasCo = () => S.co && S.co.units.length ? true : 'Il te faut au moins un r
 const hasBrand = () => S.co && S.co.brand ? true : 'Crée d’abord ta propre marque';
 
 // ---------- Carrière salariée ----------
-act('bosser', {l: 'Tout donner au taf', d: 'Perf +, compétence +, un peu de stress', h: 10, ok: isJob, f: () => ok('Tu enchaînes les commandes comme un robot.', {perf: 6, skill: 1, stress: 3, rel: 1})});
-act('hsup', {l: 'Faire des heures sup', d: 'Payées 25 % de plus', h: 18, max: 2, ok: isJob, f: () => { const g = Math.round(18 * hourly() * 1.25); return ok('Fiche de paie bien remplie.', {cash: g, perf: 3, stress: 6, health: -1}); }});
-act('lecher', {l: 'Te faire bien voir du manager', d: 'Relation avec ton boss +', h: 5, ok: isJob, f: () => chance(0.2) ? ok('Il te trouve un peu lèche-bottes…', {rel: -3}) : ok('Il apprécie ton implication.', {rel: 7})});
-act('aider', {l: 'Aider les collègues', d: 'Réputation +, ambiance +', h: 6, ok: isJob, f: () => ok('L’équipe t’adore.', {rep: 1, happy: 1, rel: 2})});
-act('elearn', {l: 'Formation interne', d: 'Modules e-learning de l’enseigne', h: 8, ok: isJob, f: () => ok('Tu connais les procédures par cœur.', {skill: 2.5})});
-act('raise', {l: 'Demander une augmentation', d: 'Selon ta perf et ton boss', h: 2, max: 1, ok: () => { if (!S.job) return 'Tu n’as pas de job'; if (S.t - (S.job.ask || -99) < 6) return 'Attends au moins 6 mois entre deux demandes'; return true; },
+act('bosser', {l: 'Tout donner au taf', d: 'Perf +, compétence +, un peu de stress', ok: isJob, f: () => ok('Tu enchaînes les commandes comme un robot.', {perf: 9, skill: 1.5, stress: 5, rel: 2})});
+act('hsup', {l: 'Faire des heures sup', d: 'Payées 25 % de plus', max: 2, ok: isJob, f: () => { const g = Math.round(18 * hourly() * 1.25); return ok('Fiche de paie bien remplie.', {cash: g, perf: 3, stress: 6, health: -1}); }});
+act('lecher', {l: 'Te faire bien voir du manager', d: 'Relation avec ton boss +', ok: isJob, f: () => chance(0.2) ? ok('Il te trouve un peu lèche-bottes…', {rel: -3}) : ok('Il apprécie ton implication.', {rel: 9})});
+act('aider', {l: 'Aider les collègues', d: 'Réputation +, ambiance +', ok: isJob, f: () => ok('L’équipe t’adore.', {rep: 1, happy: 2, rel: 3})});
+act('elearn', {l: 'Formation interne', d: 'Modules e-learning de l’enseigne', ok: isJob, f: () => ok('Tu connais les procédures par cœur.', {skill: 4, stress: 1})});
+act('raise', {l: 'Demander une augmentation', d: 'Selon ta perf et ton boss', max: 1, ok: () => { if (!S.job) return 'Tu n’as pas de job'; if (S.t - (S.job.ask || -99) < 6) return 'Attends au moins 6 mois entre deux demandes'; return true; },
   f: () => { S.job.ask = S.t; if (chance(0.25 + (S.perf - 55) / 100 + (S.job.rel - 50) / 200)) { S.job.raise = (S.job.raise || 0) + 0.05; return ok('Accordé : +5 % !', {happy: 5}); } return ok('Refusé. « La conjoncture, tu comprends… »', {rel: -4}); }});
-act('askpromo', {l: 'Demander une promotion', d: 'Il faut l’ancienneté et la compétence', h: 2, max: 1, ok: isJob, f: () => {
+act('askpromo', {l: 'Demander une promotion', d: 'Il faut l’ancienneté et la compétence', max: 1, ok: isJob, f: () => {
   const j = S.job, nx = nextRank(j); if (!nx) return 'Tu es déjà tout en haut de ' + rr(j.ch) + '.';
   const fast = S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1, mo = Math.round(nx.min * fast);
   if (j.months < mo) return `Pas encore : il te faut ${mo} mois d’ancienneté (tu en as ${j.months}).`;
@@ -41,10 +40,10 @@ act('askpromo', {l: 'Demander une promotion', d: 'Il faut l’ancienneté et la 
   if (nx.l >= 8 && S.rep < 40) return 'Il te faut plus de réputation (40) pour ce niveau.';
   if (chance(0.35 + (S.perf - 60) / 80 + (j.rel - 50) / 150)) return promoModal();
   return ok('« On en reparle dans quelques mois. »', {rel: -2}); }});
-act('postuler', {l: 'Postuler ailleurs', d: 'Voir les offres des autres enseignes', h: 6, max: 1, ok: () => S.crime.record > 1 ? 'Ton casier fait peur aux recruteurs' : true, f: () => jobOffersModal()});
-act('chercher', {l: 'Chercher un taf dans le fast-food', d: 'Les enseignes recrutent toute l’année', h: 10, ok: () => S.job ? 'Tu as déjà un job' : S.co && S.co.units.length ? 'Tu es déjà patron' : true, f: () => jobOffersModal()});
+act('postuler', {l: 'Postuler ailleurs', d: 'Voir les offres des autres enseignes', max: 1, ok: () => S.crime.record > 1 ? 'Ton casier fait peur aux recruteurs' : true, f: () => jobOffersModal()});
+act('chercher', {l: 'Chercher un taf dans le fast-food', d: 'Les enseignes recrutent toute l’année', max: 3, ok: () => S.job ? 'Tu as déjà un job' : S.co && S.co.units.length ? 'Tu es déjà patron' : true, f: () => jobOffersModal()});
 act('demission', {l: 'Démissionner', d: 'Rendre ton tablier', menu: true, max: 99, ok: isJob, f: () => ({e: '🚪', cat: 'job', title: 'Démissionner ?', text: `Tu quittes ton poste de ${rankName(S.job.ch, S.job.rank)} chez ${esc(rr(S.job.ch))}. Plus de salaire à partir du mois prochain.`,
-  choices: [{l: 'Oui, je pars', f: () => { logm('🚪 Démission de chez ' + rr(S.job.ch)); S.job = null; S.hours = Math.max(S.hours, 40); return 'Libre comme l’air.'; }}, {l: 'Non, je reste'}]})});
+  choices: [{l: 'Oui, je pars', f: () => { logm('🚪 Démission de chez ' + rr(S.job.ch)); quitJob(); return 'Libre comme l’air.'; }}, {l: 'Non, je reste'}]})});
 function jobOffersModal() {
   const lvl = Math.max(0, Math.min(S.xp.best, Math.floor(S.skill / 9)) - (S.job ? 0 : 1));
   const offers = jobChainsOf(S.ctry || 'fr').filter(k => (!S.job || k !== S.job.ch) && !S.rivals[k].dead).sort(() => Math.random() - 0.5).slice(0, 3).map(k => ({k, rk: snapRank(k, clamp(lvl + (chance(0.3) ? 1 : 0), 0, 10))}));
@@ -55,7 +54,7 @@ function jobOffersModal() {
 act('edu', {l: 'Formations et diplômes', d: 'Monter en compétence', menu: true, max: 99, f: () => eduModal()});
 function eduModal() {
   const cur = S.edu.cur;
-  return {e: '🎓', cat: 'job', title: 'Formations', text: cur ? `<p>En cours : <b>${EDU[cur.k].n}</b>, encore ${cur.left} mois.</p>` : '<p class="mut">Une formation à la fois. Elle réduit ton temps libre pendant sa durée.</p>',
+  return {e: '🎓', cat: 'job', title: 'Formations', text: cur ? `<p>En cours : <b>${EDU[cur.k].n}</b>, encore ${cur.left} mois.</p>` : '<p class="mut">Une formation à la fois. Elle ajoute un peu de stress chaque mois pendant sa durée.</p>',
     choices: Object.keys(EDU).filter(k => !S.edu.done[k]).map(k => { const E = EDU[k];
       const why = cur ? 'Une formation est déjà en cours' : E.emp && !S.job ? 'Réservé aux salariés (alternance)' : E.req && S.skill < E.req ? 'Il faut ' + E.req + ' de compétence' : (E.monthly ? 0 : E.p) > S.cash ? 'Pas assez d’argent' : false;
       return {l: E.e + ' ' + E.n, s: (E.p ? fmt(E.p) + ' · ' : 'Gratuit · ') + E.m + ' mois · ' + E.d, dis: why, f: () => { if (!E.monthly) S.cash -= E.p; S.edu.cur = {k, left: E.m}; logm('🎓 Début : ' + E.n); return 'C’est parti pour : ' + E.n + '.'; }}; })
@@ -151,43 +150,61 @@ function openConfirm() {
       if (!S.co) S.co = newCompany();
       applyPlan(p, 'Prêt ' + KINDS[o.kind].n + ' ' + CITIES[o.city].n);
       u.opened = S.t + BUILD_M[o.kind]; u.build = BUILD_M[o.kind]; S.co.units.push(u);
-      if (S.co.units.length === 1 || !crewChars().length) for (let i = 0; i < 3; i++) mkPerson('crew', {trait: TRAITS[(i * 3 + S.t) % TRAITS.length].k, unit: u.id});
-      if (S.job) { logm('🚪 Tu quittes ' + rr(S.job.ch) + ' pour ton business.'); S.job = null; }
+      if (S.job) { logm('🚪 Tu quittes ' + rr(S.job.ch) + ' pour ton business.'); quitJob(); }
       ach('boss'); logm(`🎉 Ouverture : ${unitName(u)}`);
       return '🏗️ Chantier lancé : ' + unitName(u) + ' ouvre dans ' + u.build + ' mois.'; }},
       {l: 'Changer de ville', f: () => openStep3()}, {l: 'Annuler'}]};
 }
 
 // ---------- Gestion d'un point de vente ----------
-function unitModal(id) {
-  const u = S.co && S.co.units.find(x => x.id === id); if (!u) return null;
-  const b = unitBrand(u), r = calcUnit(u), L = u.last, need = Math.ceil(crewNeed(u)), mgr = PP(u.mgr), own = u.br === 'own';
-  const seg = (k, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button data-a="uset" data-u="${u.id}" data-k="${k}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+const usSeg = (u, k, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button data-a="uset" data-u="${u.id}" data-k="${k}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+// les chiffres
+function unitInfo(u) {
+  const r = calcUnit(u), L = u.last;
   const row = (l, v, c) => `<div><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
   const gauge = (l, v, inv) => `<div class="gauge"><span>${l}</span><i><b style="width:${clamp(v)}%;background:${(inv ? v < 40 : v > 60) ? 'var(--good)' : (inv ? v > 70 : v < 35) ? 'var(--bad)' : 'var(--mus)'}"></b></i><em>${Math.round(v)}</em></div>`;
-  const html = `<div class="uscene">${typeof scene === 'function' ? scene({kind: u.kind, c1: b.c1, c2: b.c2, name: b.name, crowd: Math.min(9, Math.round(r.served / KINDS[u.kind].cap * 9)), closed: u.closed > 0, build: u.build > 0}) : ''}</div>` +
-    `<p class="mut">${KINDS[u.kind].n} · ${CITIES[u.city].n}, ${LOCS[u.loc].n.toLowerCase()} · ${u.build > 0 ? '<b>en travaux, ouverture dans ' + u.build + ' mois</b>' : 'ouvert depuis ' + Math.max(0, S.t - u.opened) + ' mois'}${u.walls ? ' · murs à toi' : ''}${u.closed > 0 ? ' · <b class="bad">fermé encore ' + u.closed + ' mois</b>' : ''}</p>` +
-    `<div class="plan">${row('Clients le mois dernier', L ? nb(L.served) + ' / ' + nb(L.D) + ' demandés' : '—')}${row('Chiffre d’affaires', L ? fmt(L.ca) : '—')}${row('Résultat du resto', L ? sfmt(L.ebe) : '—', L ? (L.ebe >= 0 ? 'good' : 'bad') : '')}${row('Ticket moyen', NF2.format(r.ticket) + ' €')}${row('Note clients', stars(u.R))}</div>` +
+  return `<p class="mut">${KINDS[u.kind].n} · ${CITIES[u.city].n}, ${LOCS[u.loc].n.toLowerCase()} · ${u.build > 0 ? '<b>en travaux, ouverture dans ' + u.build + ' mois</b>' : 'ouvert depuis ' + Math.max(0, S.t - u.opened) + ' mois'}${u.walls ? ' · murs à toi' : ''}${u.closed > 0 ? ' · <b class="bad">fermé encore ' + u.closed + ' mois</b>' : ''}</p>` +
+    `<div class="plan">${row('Clients le mois dernier', L ? nb(L.served) + ' / ' + nb(L.D) + ' demandés' : '—')}${row('Chiffre d’affaires', L ? fmt(L.ca) : '—')}${row('Résultat du resto', L ? sfmt(L.ebe) : '—', L ? (L.ebe >= 0 ? 'good' : 'bad') : '')}${row('Ticket moyen', NFE.format(r.ticket) + ' €')}${row('Note clients', stars(u.R))}</div>` +
     (L ? `<div class="costs">${[['🥩 Matières', L.food], ['👥 Salaires', L.staff], ['🏠 Loyer', L.rent], ['⚙️ Charges', L.other], ['🛵 Livraison', L.deliv], ['🤝 Redevances', L.roy]].filter(c => c[1] > 0).map(c => `<div><span>${c[0]}</span><i><b style="width:${clamp(c[1] / Math.max(1, L.ca) * 100)}%"></b></i><em>${Math.round(c[1] / Math.max(1, L.ca) * 100)} %</em></div>`).join('')}</div>` : '') +
-    gauge('🧼 Propreté', u.clean) + gauge('🛠️ Équipement', u.eq) + gauge('💪 Moral', u.morale) + gauge('🔥 Charge de travail', Math.min(100, r.load * 75), true) +
-    `<h4>👥 Équipe : ${u.crew} équipiers${bossOnSite(u) ? ' dont toi' : ''} <small>(${need} pour tourner à fond)</small></h4>${seg('auto', [[true, '🤖 Plannings auto'], [false, '✋ Je gère']], u.auto !== false)}` +
-    (u.auto === false ? `<div class="seg">${[['-5', '−5'], ['-1', '−1'], ['+1', '+1'], ['+5', '+5']].map(([v, l]) => `<button data-a="uset" data-u="${u.id}" data-k="crew" data-v="${v}">${l}</button>`).join('')}</div>` : '<p class="mut sm">Le manager ajuste l’effectif chaque mois pour servir tout le monde sans surcharger l’équipe.</p>') +
-    `<h4>💶 Salaires</h4>${seg('wage', [[0, 'SMIC'], [1, 'SMIC +6 %'], [2, 'SMIC +15 %']], u.wage)}` +
-    `<h4>🎓 Formation</h4>${seg('train', [[0, 'Aucune'], [1, 'Normale'], [2, 'Poussée']], u.train)}` +
-    `<h4>📣 Pub locale</h4>${seg('mk', [[0, '0 €'], [1000, '1 k€'], [3000, '3 k€'], [8000, '8 k€']], u.mk)}` +
-    `<h4>⚙️ Options</h4>${seg('delivery', [[false, 'Sans livraison'], [true, 'Livraison']], u.delivery)}${seg('late', [[false, 'Ferme à 23 h'], [true, 'Ouvert tard']], u.late)}` +
-    `<h4>🧑‍💼 Directeur</h4><p>${mgr ? `${mgr.e} <b>${esc(mgr.n)}</b> · compétence ${mgr.comp} · ${fmt(mgr.sal)}/mois` : '<span class="mut">Personne : c’est toi qui gères' + (S.co.units.filter(x => !x.mgr).length > 2 ? ', mais tu ne peux pas être partout (propreté et moral en baisse).' : '.') + '</span>'}</p>`;
+    gauge('🧼 Propreté', u.clean) + gauge('🛠️ Équipement', u.eq) + gauge('💪 Moral', u.morale) + gauge('🔥 Charge de travail', Math.min(100, r.load * 75), true);
+}
+// effectif, salaires, formation
+function usetTeam(u) {
+  const need = Math.ceil(crewNeed(u));
+  return `<h4>👥 Effectif : ${u.crew} équipiers${bossOnSite(u) ? ' dont toi' : ''} <small>(${need} pour tourner à fond)</small></h4>${usSeg(u, 'auto', [[true, '🤖 Plannings auto'], [false, '✋ Je gère']], u.auto !== false)}` +
+    (u.auto === false ? `<div class="seg">${[['-5', '−5'], ['-1', '−1'], ['+1', '+1'], ['+5', '+5']].map(([v, l]) => `<button data-a="uset" data-u="${u.id}" data-k="crew" data-v="${v}">${l}</button>`).join('')}</div>` : '<p class="mut sm">Le nombre d’équipiers s’ajuste chaque mois pour servir tout le monde sans surcharger l’équipe.</p>') +
+    `<h4>💶 Salaires</h4>${usSeg(u, 'wage', [[0, 'SMIC'], [1, 'SMIC +6 %'], [2, 'SMIC +15 %']], u.wage)}` +
+    `<h4>🎓 Formation</h4>${usSeg(u, 'train', [[0, 'Aucune'], [1, 'Normale'], [2, 'Poussée']], u.train)}`;
+}
+// pub, livraison, horaires, directeur
+function usetOps(u) {
+  const mgr = PP(u.mgr);
+  return `<h4>📣 Pub locale</h4>${usSeg(u, 'mk', [[0, '0 €'], [1000, '1 k€'], [3000, '3 k€'], [8000, '8 k€']], u.mk)}` +
+    `<h4>🛵 Livraison</h4>${usSeg(u, 'delivery', [[false, 'Sans livraison'], [true, 'Livraison']], u.delivery)}<h4>🌙 Horaires</h4>${usSeg(u, 'late', [[false, 'Ferme à 23 h'], [true, 'Ouvert tard']], u.late)}` +
+    `<h4>🧑‍💼 Directeur</h4><p>${mgr ? `${mgr.e} <b>${esc(mgr.n)}</b> · compétence ${Math.round(mgr.comp)} · ${fmt(mgr.sal)}/mois` : '<span class="mut">Personne : c’est toi qui gères' + (S.co.units.filter(x => !x.mgr).length > 2 ? ', mais tu ne peux pas être partout (propreté et moral en baisse).' : '.') + '</span>'}</p>`;
+}
+function unitModal(id) {
+  const u = S.co && S.co.units.find(x => x.id === id); if (!u) return null;
+  const b = unitBrand(u), r = calcUnit(u), mgr = PP(u.mgr);
+  const html = `<div class="uscene">${typeof scene === 'function' ? scene({kind: u.kind, c1: b.c1, c2: b.c2, name: b.name, crowd: Math.min(9, Math.round(r.served / KINDS[u.kind].cap * 9)), closed: u.closed > 0, build: u.build > 0}) : ''}</div>` + unitInfo(u) + usetTeam(u) + usetOps(u);
   const ch = [];
-  ch.push({l: '🧽 Grand nettoyage', s: fmt(Math.round(2000 * sc(u))), dis: S.co.cash < 2000 * sc(u) ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(2000 * sc(u)); u.clean = clamp(u.clean + 25); return 'keep'; }});
-  ch.push({l: '🔧 Rénover le resto', s: fmt(Math.round(u.inv * 0.15)) + ' · équipement à neuf, note +', dis: u.eq > 85 ? 'Le matos est encore bon' : S.co.cash < u.inv * 0.15 ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(u.inv * 0.15); u.eq = 100; u.R = clamp(u.R + 0.15, 1, 5); u.boost -= 0.2; return 'keep'; }});
+  ch.push({l: '🧽 Grand nettoyage', s: fmt(Math.round(2000 * sc(u))), dis: S.co.cash < 2000 * sc(u) ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(2000 * sc(u)); cleanAdd(u, 25); if (u.rs) u.rs.spT = -1; return 'keep'; }});
+  ch.push({l: '🔧 Rénover le resto', s: fmt(Math.round(u.inv * 0.15)) + ' · équipement à neuf, note +', dis: u.eq > 85 ? 'Le matos est encore bon' : S.co.cash < u.inv * 0.15 ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(u.inv * 0.15); renov(u); u.R = clamp(u.R + 0.15, 1, 5); u.boost -= 0.2; return 'keep'; }});
   if (!mgr) ch.push({l: '🧑‍💼 Recruter un directeur', f: () => recruitModal(u.id)});
   else ch.push({l: '🧑‍💼 Retirer ' + first(mgr) + ' de ce resto', f: () => { mgr.unit = null; u.mgr = null; return 'keep'; }});
   if (u.kind !== 'truck' && !u.walls) { const p = financePlan(wallsPrice(u)); ch.push({l: '🔑 Acheter les murs', s: fmt(wallsPrice(u)) + ' · plus de loyer à payer', dis: p.ok ? false : 'Financement impossible', f: () => { applyPlan(p, 'Prêt immobilier ' + CITIES[u.city].n); u.walls = true; return 'keep'; }}); }
   if (u.kind === 'truck') ch.push({l: '🚚 Déplacer le truck', s: fmt(1500), f: () => truckMove(u.id)});
   ch.push({l: '💰 Vendre ce point de vente', s: '≈ ' + fmt(unitValue(u) * 0.9), f: () => ({e: '💰', cat: 'resto', title: 'Vendre ' + unitName(u) + ' ?', text: `Un repreneur propose <b>${fmt(unitValue(u) * 0.9)}</b>. L’équipe part avec le resto.`,
-    choices: [{l: 'Vendre', f: () => { const v = Math.round(unitValue(u) * 0.9); S.co.cash += v; if (u.mgr) delete S.ppl[u.mgr]; S.co.units = S.co.units.filter(x => x !== u); for (const p of crewChars()) if (p.unit === u.id) p.unit = S.co.units[0] ? S.co.units[0].id : null; logm('💰 Vente de ' + unitName(u) + ' pour ' + fmt(v)); return 'Vendu ' + fmt(v) + '.'; }}, {l: 'Non, je garde', f: () => unitModal(u.id)}]})});
+    choices: [{l: 'Vendre', f: () => sellUnit(u)}, {l: 'Non, je garde', f: () => null}]})});
   ch.push({l: 'Fermer'});
   return {e: KINDS[u.kind].e, cat: 'resto', title: unitName(u), text: html, choices: ch, wide: true, re: () => unitModal(id)};
+}
+// Vendre : les plus proches gardent ton numéro, les autres restent avec le resto
+function sellUnit(u) {
+  const v = Math.round(unitValue(u) * 0.9), n = unitName(u); S.co.cash += v; if (u.mgr) delete S.ppl[u.mgr];
+  for (const p of teamOf(u)) if (p.v2 && relOf(p) >= 62) leaveTeam(p, 'contact', u); else delete S.ppl[p.id];
+  S.co.units = S.co.units.filter(x => x !== u); if (S.chat) delete S.chat[u.id]; if (S.rv === u.id) S.rv = null;
+  logm('💰 Vente de ' + n + ' pour ' + fmt(v)); return 'Vendu ' + fmt(v) + '.';
 }
 function uset(id, k, v) {
   const u = S.co && S.co.units.find(x => x.id === id); if (!u) return;
@@ -203,7 +220,7 @@ function truckMove(id) {
 }
 
 // ---------- Ta marque ----------
-act('rd', {l: 'Créer un nouveau produit', d: 'Tests en cuisine + panel de clients', h: 6, max: 1, co: true, ok: () => { const h = hasBrand(); if (h !== true) return h; const w = 4 - (S.t - (S.co.lastRd ?? -99)); return w > 0 ? 'Ta cuisine planche encore : reviens dans ' + w + ' mois' : true; }, cost: () => Math.round(15000 * csc()), f: () => {
+act('rd', {l: 'Lancer un programme de recherche', d: 'Un produit test et la qualité de toute ta carte monte', max: 1, co: true, ok: () => { const h = hasBrand(); if (h !== true) return h; const w = 4 - (S.t - (S.co.lastRd ?? -99)); return w > 0 ? 'Ta cuisine planche encore : reviens dans ' + w + ' mois' : true; }, cost: () => Math.round(15000 * csc()), f: () => {
   const p = 0.45 + (S.co.upg.labo ? 0.25 : 0) + S.skill / 400;
   const name = pick(['Le Double Boss', 'Le Volcan', 'Le Montagnard', 'Le Crousti-Miel', 'La Bombe Coréenne', 'Le Big Raclette', 'L’Andalou', 'Le Méga Cheesy', 'Le Truffe & Co', 'Le Sriracha Fire', 'Le Kids Royal', 'Le Végé Gourmand', 'Le Smash Signature', 'Le Brunch Box']);
   S.co.lastRd = S.t;
@@ -236,9 +253,9 @@ act('emprunt', {l: 'Emprunter à la banque', d: 'Taux du moment, sur 7 ans', men
     choices: [0.1, 0.25, 0.5, 1].map(p => { const a = Math.round(c * p / 1000) * 1000; return {l: 'Emprunter ' + fmt(a), dis: a < 5000 ? 'Trop peu' : false, f: () => { addLoan(a, 'Prêt de trésorerie'); S.co.cash += a; return fmt(a) + ' sur le compte de la boîte.'; }}; }).concat([{l: 'Fermer'}])}; }});
 act('rembourser', {l: 'Rembourser un prêt', d: 'Moins d’intérêts', menu: true, max: 99, ok: () => S.co && S.co.debts.length ? true : 'Aucun prêt en cours', f: () => ({e: '🏦', cat: 'resto', title: 'Tes prêts', text: '',
   choices: S.co.debts.map(d => ({l: d.n + ' : ' + fmt(d.p), s: fmt(d.pay) + '/mois · encore ' + d.m + ' mois', dis: S.co.cash < d.p ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= d.p; S.co.debts = S.co.debts.filter(x => x !== d); return 'Prêt soldé !'; }})).concat([{l: 'Fermer'}])})});
-act('tournee', {l: 'Tournée des restos', d: 'Propreté et moral en hausse là où tu passes', h: 12, ok: hasCo, f: () => { const a = S.co.units.slice().sort((x, y) => x.clean - y.clean).slice(0, 6); for (const u of a) { u.clean = clamp(u.clean + 7); u.morale = clamp(u.morale + 4); } return ok('Tu passes dans ' + a.length + ' resto' + (a.length > 1 ? 's' : '') + ', tout le monde se tient droit.', {stress: 2}); }});
-act('nego', {l: 'Négocier avec les fournisseurs', d: 'Coût matière en baisse pendant 6 mois', h: 10, max: 1, ok: () => { const h = hasCo(); if (h !== true) return h; return S.co.nego ? 'Accord déjà en cours' : true; }, f: () => { if (chance(0.55 + S.skill / 250)) { S.co.nego = {v: 0.02 + Math.min(0.04, S.skill / 2500), m: 6}; return ok('Accord signé : −' + Math.round(S.co.nego.v * 100) + ' % sur tes achats.', {skill: 1}); } return ok('Le fournisseur ne lâche rien.', {stress: 2}); }});
-act('compta', {l: 'Éplucher les comptes', d: 'Traquer les dépenses inutiles', h: 8, ok: hasCo, f: () => { if (chance(0.35)) { const g = Math.round(2500 * csc()); S.co.cash += g; return ok('Tu résilies des abonnements oubliés : ' + fmt(g) + ' économisés.', {skill: 1.5}); } return ok('Rien d’anormal.', {skill: 1.5}); }});
+act('tournee', {l: 'Tournée des restos', d: 'Propreté et moral en hausse là où tu passes', ok: hasCo, f: () => { const a = S.co.units.slice().sort((x, y) => x.clean - y.clean).slice(0, 6); for (const u of a) { u.clean = clamp(u.clean + 10); u.morale = clamp(u.morale + 6); } return ok('Tu passes dans ' + a.length + ' resto' + (a.length > 1 ? 's' : '') + ', tout le monde se tient droit.', {stress: 2}); }});
+act('nego', {l: 'Négocier avec les fournisseurs', d: 'Coût matière en baisse pendant 6 mois', max: 1, ok: () => { const h = hasCo(); if (h !== true) return h; return S.co.nego ? 'Accord déjà en cours' : true; }, f: () => { if (chance(0.55 + S.skill / 250)) { S.co.nego = {v: 0.02 + Math.min(0.04, S.skill / 2500), m: 6}; return ok('Accord signé : −' + Math.round(S.co.nego.v * 100) + ' % sur tes achats.', {skill: 1}); } return ok('Le fournisseur ne lâche rien.', {stress: 2}); }});
+act('compta', {l: 'Éplucher les comptes', d: 'Traquer les dépenses inutiles', ok: hasCo, f: () => { if (chance(0.35)) { const g = Math.round(2500 * csc()); S.co.cash += g; return ok('Tu résilies des abonnements oubliés : ' + fmt(g) + ' économisés.', {skill: 1.5}); } return ok('Rien d’anormal.', {skill: 1.5}); }});
 
 // ---------- Équipe ----------
 function mgrScale(u) { return u ? {truck: 0.7, snack: 0.8, resto: 1, drive: 1.15, flagship: 1.4}[u.kind] : 1; }
@@ -266,8 +283,8 @@ function mgrModal(id) {
         {l: 'Le virer', s: 'Indemnités : ' + fmt(m.sal * 2), f: () => { S.co.cash -= m.sal * 2; if (u) u.mgr = null; delete S.ppl[m.id]; return first(m) + ' quitte la boîte.'; }}, {l: 'Fermer'}])};
 }
 act('prime', {l: 'Prime pour toute l’équipe', d: '250 € par équipier, moral en flèche', max: 1, co: true, ok: hasCo, cost: () => 250 * sum(S.co.units, u => u.crew) * S.eco.infl, f: () => { for (const u of S.co.units) u.morale = clamp(u.morale + 10); return 'Ambiance de folie dans les cuisines !'; }});
-act('soireeteam', {l: 'Soirée d’équipe', d: 'Bowling, pizza… chez la concurrence', h: 6, max: 1, co: true, ok: hasCo, cost: () => 40 * sum(S.co.units, u => u.crew) * S.eco.infl, f: () => { for (const u of S.co.units) u.morale = clamp(u.morale + 5); return ok('Karaoké mémorable.', {happy: 3, stress: -3}); }});
-act('seminaire', {l: 'Séminaire des directeurs', d: 'Compétence et loyauté de tes directeurs', h: 8, max: 1, co: true, ok: () => managers().length ? true : 'Tu n’as pas de directeur', cost: () => 3000 * managers().length * S.eco.infl, f: () => { for (const m of managers()) { m.comp = clamp(m.comp + 4); m.loyal = clamp(m.loyal + 5); } return 'Deux jours de team building et de tableaux Excel.'; }});
+act('soireeteam', {l: 'Soirée d’équipe', d: 'Bowling, pizza… chez la concurrence', max: 1, co: true, ok: hasCo, cost: () => 40 * sum(S.co.units, u => u.crew) * S.eco.infl, f: () => { for (const u of S.co.units) u.morale = clamp(u.morale + 5); return ok('Karaoké mémorable.', {happy: 3, stress: -3}); }});
+act('seminaire', {l: 'Séminaire des directeurs', d: 'Compétence et loyauté de tes directeurs', max: 1, co: true, ok: () => managers().length ? true : 'Tu n’as pas de directeur', cost: () => 3000 * managers().length * S.eco.infl, f: () => { for (const m of managers()) { m.comp = clamp(m.comp + 4); m.loyal = clamp(m.loyal + 5); } return 'Deux jours de team building et de tableaux Excel.'; }});
 act('mutuelle', {l: 'Mutuelle premium pour tous', d: '35 € par équipier et par mois, moral +', menu: true, max: 99, ok: hasCo, f: () => { S.co.perk = S.co.perk ? 0 : 5; return S.co.perk ? 'Mutuelle premium activée : l’équipe apprécie.' : 'Mutuelle premium arrêtée.'; }});
 
 // ---------- Empire : améliorations, franchise, international, bourse ----------
@@ -314,20 +331,20 @@ act('ipo', {l: 'Introduction en bourse', d: 'Lever des fonds en vendant 25 % de 
 act('vendreparts', {l: 'Vendre 5 % de tes parts', d: 'Encaisser sans toucher à la boîte', menu: true, max: 99, ok: () => S.co && S.co.ipo ? (S.co.own > 0.3 ? true : 'Garde au moins 25 % pour rester aux manettes') : 'Ta boîte n’est pas en bourse', f: () => { const a = companyValue() * 0.05; S.co.own -= 0.05; S.cash += a * 0.7; return 'Tu encaisses ' + fmt(a * 0.7) + ' net.'; }});
 
 // ---------- Vie perso ----------
-act('sport', {l: 'Faire du sport', d: 'Santé +, stress −', h: 8, jail: true, f: () => ok(S.crime.prison > 0 ? 'Pompes et tractions en cellule.' : 'Salle, footing, tu te sens revivre.', {health: 3, stress: -5, happy: 1})});
-act('soiree', {l: 'Soirée entre potes', d: 'Moral +, stress −', h: 6, cost: () => Math.round(80 * S.eco.infl), f: () => chance(0.12) ? ok('Grosse soirée… et grosse gueule de bois.', {happy: 6, stress: -6, health: -2}) : ok('Une soirée comme on les aime.', {happy: 6, stress: -6})});
-act('jeux', {l: 'Session jeux vidéo', d: 'Moral +', h: 5, f: () => ok('Encore une partie et je dors.', {happy: 3, stress: -3})});
-act('famille', {l: 'Du temps en famille', d: 'Couple et enfants', h: 6, ok: () => S.partner || S.kids.length ? true : 'Personne à la maison', f: () => { const p = PP(S.partner); if (p) p.rel = clamp(p.rel + 8); return ok('Des moments qui comptent.', {happy: 4, stress: -3}); }});
-act('draguer', {l: 'Sortir pour faire des rencontres', d: 'Trouver l’amour', h: 6, ok: () => S.partner ? 'Tu es déjà en couple' : true, f: () => { if (chance(0.3 + S.rep / 250 + CARS[S.car].r / 60)) { const p = mkPerson('partner', {age: clamp(S.age + ri(-6, 6), 18, 85), rel: 55}); S.partner = p.id; ach('love'); logm('💘 En couple avec ' + p.n); return ok('Tu rencontres ' + p.n + '. Ça matche !', {happy: 10}); } return ok('Pas de coup de cœur ce soir.', {happy: 1}); }});
-act('restoamour', {l: 'Dîner en amoureux', d: 'Couple +', h: 5, cost: () => Math.round(120 * S.eco.infl), ok: () => S.partner ? true : 'Tu es célibataire', f: () => { const p = PP(S.partner); p.rel = clamp(p.rel + 10); return ok('Pas dans un fast-food, pour une fois.', {happy: 3}); }});
+act('sport', {l: 'Faire du sport', d: 'Santé +, stress −', jail: true, f: () => ok(S.crime.prison > 0 ? 'Pompes et tractions en cellule.' : 'Salle, footing, tu te sens revivre.', {health: 5, stress: -8, happy: 2})});
+act('soiree', {l: 'Soirée entre potes', d: 'Moral +, stress −', max: 2, cost: () => Math.round(80 * S.eco.infl), f: () => chance(0.12) ? ok('Grosse soirée… et grosse gueule de bois.', {happy: 6, stress: -6, health: -2}) : ok('Une soirée comme on les aime.', {happy: 6, stress: -6})});
+act('jeux', {l: 'Session jeux vidéo', d: 'Moral +', f: () => ok('Encore une partie et je dors.', {happy: 5, stress: -6})});
+act('famille', {l: 'Du temps en famille', d: 'Couple et enfants', ok: () => S.partner || S.kids.length ? true : 'Personne à la maison', f: () => { const p = PP(S.partner); if (p) p.rel = clamp(p.rel + 12); return ok('Des moments qui comptent.', {happy: 6, stress: -5}); }});
+act('draguer', {l: 'Sortir pour faire des rencontres', d: 'Trouver l’amour', max: 2, ok: () => S.partner ? 'Tu es déjà en couple' : true, f: () => { if (chance(0.3 + S.rep / 250 + CARS[S.car].r / 60)) { const p = mkPerson('partner', {age: clamp(S.age + ri(-6, 6), 18, 85), rel: 55}); S.partner = p.id; ach('love'); logm('💘 En couple avec ' + p.n); return ok('Tu rencontres ' + p.n + '. Ça matche !', {happy: 10}); } return ok('Pas de coup de cœur ce soir.', {happy: 1}); }});
+act('restoamour', {l: 'Dîner en amoureux', d: 'Couple +', cost: () => Math.round(120 * S.eco.infl), ok: () => S.partner ? true : 'Tu es célibataire', f: () => { const p = PP(S.partner); p.rel = clamp(p.rel + 10); return ok('Pas dans un fast-food, pour une fois.', {happy: 3}); }});
 act('mariage', {l: 'Demander en mariage', d: 'Le grand jour', menu: true, max: 99, ok: () => !S.partner ? 'Tu es célibataire' : S.married ? 'Déjà marié' : (PP(S.partner) || {rel: 0}).rel < 62 ? 'Votre couple n’est pas assez solide' : true, f: () => { const p = PP(S.partner);
   return {e: '💍', cat: 'life', title: 'Le mariage', text: `<p>${esc(p.n)} dit oui ! Quel mariage vous faites ?</p>`, choices: [[3000, 'À la mairie, simple et beau'], [25000, 'Le mariage classique'], [150000, 'Le mariage de rêve']].map(([c, l]) => ({l, s: fmt(c * S.eco.infl), dis: S.cash < c * S.eco.infl ? 'Pas assez d’argent' : false, f: () => { S.cash -= c * S.eco.infl; S.married = true; p.rel = clamp(p.rel + 20); ach('mariage'); logm('💍 Mariage avec ' + p.n); return ok('Vive les mariés !', {happy: 15, rep: c > 100000 ? 4 : 0}); }})).concat([{l: 'Finalement, plus tard'}])}; }});
-act('vacances', {l: 'Partir en vacances', d: 'Recharger les batteries', menu: true, max: 99, f: () => ({e: '🏖️', cat: 'life', title: 'Les vacances', text: '<p class="mut">Ça prend du temps libre ce mois-ci. Si tu n’as pas de directeur, tes restos tournent sans toi.</p>',
-  choices: VACS.map(v => ({l: v.e + ' ' + v.n, s: fmt(v.p * S.eco.infl) + ' · ' + v.h + ' h', dis: (S.used.vac || 0) >= 1 ? 'Déjà parti ce mois-ci' : S.cash < v.p * S.eco.infl ? 'Pas assez d’argent' : S.hours < v.h ? 'Pas assez de temps libre' : S.crime.prison > 0 ? 'En prison…' : false,
-    f: () => { S.used.vac = 1; S.cash -= v.p * S.eco.infl; S.hours -= v.h; const p = PP(S.partner); if (p) p.rel = clamp(p.rel + 12); return ok('Souvenirs inoubliables.', {stress: -v.s, happy: v.s / 2, health: 2}); }})).concat([{l: 'Fermer'}])})});
-act('medecin', {l: 'Check-up chez le médecin', d: 'Santé +', h: 2, max: 1, cost: () => 30, f: () => ok(S.health < 50 ? 'Le médecin te prescrit du repos et des légumes.' : 'Tout va bien, docteur.', {health: 4})});
-act('regime', {l: 'Manger autre chose que des frites', d: 'Santé +', h: 4, f: () => ok('Une salade. Une vraie.', {health: 3, happy: -1})});
-act('psy', {l: 'Séance chez le psy', d: 'Stress −', h: 3, cost: () => Math.round(70 * S.eco.infl), jail: false, f: () => ok('Ça fait du bien de vider son sac.', {stress: -10, happy: 2})});
+act('vacances', {l: 'Partir en vacances', d: 'Recharger les batteries', menu: true, max: 99, f: () => ({e: '🏖️', cat: 'life', title: 'Les vacances', text: '<p class="mut">Une fois par mois maximum. Si tu n’as pas de directeur, tes restos perdent un peu en propreté pendant ton absence.</p>',
+  choices: VACS.map(v => ({l: v.e + ' ' + v.n, s: fmt(v.p * S.eco.infl) + ' · stress −' + v.s, dis: (S.used.vac || 0) >= 1 ? 'Déjà parti ce mois-ci' : S.cash < v.p * S.eco.infl ? 'Pas assez d’argent' : S.crime.prison > 0 ? 'En prison…' : false,
+    f: () => { S.used.vac = 1; S.cash -= v.p * S.eco.infl; for (const u of units(x => !x.mgr)) u.clean = clamp(u.clean - 5); const p = PP(S.partner); if (p) p.rel = clamp(p.rel + 12); return ok('Souvenirs inoubliables.', {stress: -v.s, happy: v.s / 2, health: 2}); }})).concat([{l: 'Fermer'}])})});
+act('medecin', {l: 'Check-up chez le médecin', d: 'Santé +', max: 1, cost: () => 30, f: () => ok(S.health < 50 ? 'Le médecin te prescrit du repos et des légumes.' : 'Tout va bien, docteur.', {health: 4})});
+act('regime', {l: 'Manger autre chose que des frites', d: 'Santé +', f: () => ok('Une salade. Une vraie.', {health: 5, happy: -1})});
+act('psy', {l: 'Séance chez le psy', d: 'Stress −', cost: () => Math.round(70 * S.eco.infl), jail: false, f: () => ok('Ça fait du bien de vider son sac.', {stress: -14, happy: 3})});
 act('casinoA', {l: 'Casino', d: 'Quitte ou double', menu: true, max: 99, ok: () => S.cash > 100 ? true : 'Pas un centime à miser', f: () => ({e: '🎰', cat: 'life', title: 'Casino', text: `<p class="mut">La maison gagne toujours… presque. Attention à l’addiction (${Math.round(S.addict)}/100).</p>`,
   choices: [0.02, 0.1, 0.3].map(p => { const b = Math.max(50, Math.round(S.cash * p)); return {l: 'Miser ' + fmt(b), dis: (S.used.casino || 0) >= 3 ? 'Ça suffit pour ce mois' : false, f: () => { S.used.casino = (S.used.casino || 0) + 1; S.addict = clamp(S.addict + 5 + p * 20); if (chance(0.46)) { S.cash += b; return ok('🎉 Gagné ! +' + fmt(b), {happy: 4}); } S.cash -= b; return ok('Perdu. −' + fmt(b), {happy: -3, stress: 2}); }}; }).concat([{l: 'Partir'}])})});
 act('logement', {l: 'Déménager', d: 'Louer ou acheter', menu: true, max: 99, f: () => homeModal()});
@@ -356,20 +373,20 @@ act('retraite', {l: 'Prendre ta retraite', d: 'Passer le flambeau à ton enfant'
   choices: S.kids.filter(k => kidAge(k) >= 18).map(k => ({l: k.n + ' (' + kidAge(k) + ' ans)', f: () => inherit(k)})).concat([{l: 'Pas encore'}])})});
 
 // ---------- Magouilles ----------
-act('gratter', {l: 'Manger gratos sur le stock', d: 'Personne ne compte les nuggets… si ?', h: 2, ok: isJob, f: () => { if (chance(0.1)) { S.job.warn++; return ok('Le manager t’a vu. Avertissement.', {heat: 2}); } return ok('Miam.', {happy: 2, health: -1, heat: 2}); }});
-act('caisse', {l: 'Taper dans la caisse', d: 'Gros risque de te faire virer', h: 3, max: 1, ok: isJob, f: () => { if (chance(0.12 + S.heat / 300)) { S.crime.record += chance(0.5) ? 1 : 0; pushModal(firedModal('Les caméras t’ont filmé la main dans la caisse.')); return ok('Pris la main dans le sac !', {heat: 15, rep: -8}); } return ok('Personne n’a rien vu.', {cash: ri(150, 450), heat: 8}); }});
-act('revendre', {l: 'Revendre des menus au black', d: 'Sur Snap, à moitié prix', h: 4, max: 1, ok: isJob, f: () => { if (chance(0.1)) { S.job.warn += 2; return ok('Un collègue t’a balancé. Double avertissement.', {heat: 6}); } return ok('Petit business du soir.', {cash: Math.round(300 * S.eco.infl), heat: 6}); }});
+act('gratter', {l: 'Manger gratos sur le stock', d: 'Personne ne compte les nuggets… si ?', ok: isJob, f: () => { if (chance(0.1)) { S.job.warn++; return ok('Le manager t’a vu. Avertissement.', {heat: 2}); } return ok('Miam.', {happy: 2, health: -1, heat: 2}); }});
+act('caisse', {l: 'Taper dans la caisse', d: 'Gros risque de te faire virer', max: 1, ok: isJob, f: () => { if (chance(0.12 + S.heat / 300)) { S.crime.record += chance(0.5) ? 1 : 0; pushModal(firedModal('Les caméras t’ont filmé la main dans la caisse.')); return ok('Pris la main dans le sac !', {heat: 15, rep: -8}); } return ok('Personne n’a rien vu.', {cash: ri(150, 450), heat: 8}); }});
+act('revendre', {l: 'Revendre des menus au black', d: 'Sur Snap, à moitié prix', max: 1, ok: isJob, f: () => { if (chance(0.1)) { S.job.warn += 2; return ok('Un collègue t’a balancé. Double avertissement.', {heat: 6}); } return ok('Petit business du soir.', {cash: Math.round(300 * S.eco.infl), heat: 6}); }});
 act('fauxavis', {l: 'Acheter des faux avis 5★', d: 'Les notes montent pendant 4 mois', max: 1, co: true, ok: hasCo, cost: () => Math.round(3000 * csc()), f: () => { S.crime.fake = 4; if (chance(0.15)) { for (const u of S.co.units) u.R = clamp(u.R - 0.3, 1, 5); return ok('Un journaliste a repéré tes faux avis. La honte.', {heat: 8, N: -4, rep: -5}); } return ok('Les étoiles pleuvent.', {heat: 6}); }});
 act('sabotage', {l: 'Faux avis 1★ chez les concurrents', d: 'Ils perdent des clients', max: 1, co: true, cost: () => 2000, ok: hasCo, f: () => { for (const u of S.co.units) u.cpt = Math.max(0, u.cpt - 0.03); return ok('Leurs notes chutent mystérieusement.', {heat: 5}); }});
 act('rumeur', {l: 'Lancer une rumeur sur un concurrent', d: '« J’ai trouvé un doigt dans mon tacos »', max: 1, co: true, cost: () => 5000, ok: hasCo, f: () => { const k = otherRival(''); if (chance(0.2)) return ok('La rumeur remonte jusqu’à toi. Scandale.', {heat: 10, N: -5, rep: -6}); S.rivals[k].N = clamp(S.rivals[k].N - 3, 20, 99); for (const u of S.co.units) u.boost += 0.08; return ok(rr(k) + ' perd des clients.', {heat: 6}); }});
-act('profilbas', {l: 'Faire profil bas', d: 'Soupçons en baisse', h: 10, jail: true, f: () => ok('Tu rases les murs.', {heat: -8})});
+act('profilbas', {l: 'Faire profil bas', d: 'Soupçons en baisse', jail: true, f: () => ok('Tu rases les murs.', {heat: -12})});
 act('avocat', {l: 'Avocat attitré', d: '3 500 €/mois : amendes réduites, meilleures chances au tribunal', menu: true, max: 99, jail: true, f: () => { S.crime.lawyer = !S.crime.lawyer; return S.crime.lawyer ? '⚖️ Maître Dupuis, ténor du barreau, te représente désormais.' : 'Plus d’avocat attitré.'; }});
 function setCrime(k, v) { if (k === 'cut') S.crime.cut = v === 'true'; else S.crime[k] = +v; }
-act('bonnecond', {l: 'Bonne conduite', d: 'Une chance de sortir plus tôt', h: 8, max: 1, jail: true, ok: () => S.crime.prison > 0 ? true : 'Tu n’es pas en prison', f: () => { if (chance(0.3) && S.crime.prison > 1) { S.crime.prison--; if (S.mil.jail) S.mil.jail.tens = clamp(S.mil.jail.tens - 6); return 'Le juge réduit ta peine d’un mois.'; } return 'Tu files droit. Ça finira par payer.'; }});
-act('lire', {l: 'Lire des bouquins de business', d: 'Compétence +', h: 5, jail: true, f: () => ok('Tu dévores une bio de Ray Kroc.', {skill: 2})});
+act('bonnecond', {l: 'Bonne conduite', d: 'Une chance de sortir plus tôt', max: 1, jail: true, ok: () => S.crime.prison > 0 ? true : 'Tu n’es pas en prison', f: () => { if (chance(0.3) && S.crime.prison > 1) { S.crime.prison--; if (S.mil.jail) S.mil.jail.tens = clamp(S.mil.jail.tens - 6); return 'Le juge réduit ta peine d’un mois.'; } return 'Tu files droit. Ça finira par payer.'; }});
+act('lire', {l: 'Lire des bouquins de business', d: 'Compétence +', jail: true, f: () => ok('Tu dévores une bio de Ray Kroc.', {skill: 3})});
 
 // ---------- Partir vivre à l'étranger ----------
 act('stopmario', {l: 'Arrêter avec Tonton Mario', d: 'Il n’aime pas trop les adieux', menu: true, max: 99, f: () => { S.crime.mafia = false; S.mil.gangs.mario.rel = clamp(S.mil.gangs.mario.rel - 15); return chance(0.3) ? (coPay(4000), 'C’est fini, mais une vitrine y passe (4 000 €).') : 'Il hausse les épaules. C’est fini.'; }});
 act('expat', {ok: () => S.mil.trial ? 'Contrôle judiciaire : interdit de quitter le pays' : S.mil.cav > 0 ? 'En cavale, pas d’aéroport' : true, l: 'Partir vivre dans un autre pays', d: 'Nouveaux jobs, nouvelles enseignes, nouvelles villes', menu: true, max: 99, f: () => ({e: '✈️', cat: 'life', title: 'Changer de pays', text: `<p>Tu vis en ${ALLC[S.ctry || 'fr'].e} <b>${ALLC[S.ctry || 'fr'].n}</b>. Déménager coûte ${fmt(5000)}.${S.job ? ' Tu vas devoir quitter ton job.' : ''}${S.co && S.co.units.length ? ' Tes restos restent ouverts là où ils sont.' : ''}</p><p class="mut">Les salaires et les prix changent selon le pays. Tout reste compté en euros.</p>`,
   choices: Object.keys(ALLC).filter(k => k !== (S.ctry || 'fr')).map(k => ({l: ALLC[k].e + ' ' + ALLC[k].n, s: 'Salaires ×' + NF2.format(ALLC[k].w || 1) + ' · ' + chainsOf(k).length + ' enseigne' + (chainsOf(k).length > 1 ? 's' : '') + ' locale' + (chainsOf(k).length > 1 ? 's' : ''), dis: S.cash < 5000 ? 'Il te faut 5 000 €' : S.crime.prison > 0 ? 'En prison…' : false,
-    f: () => { S.cash -= 5000; if (S.job) { logm('🚪 Tu quittes ' + rr(S.job.ch) + ' pour partir à l’étranger.'); S.job = null; } S.ctry = k; if (S.home !== 'parents') S.home = S.homeOwned ? S.home : 'studio'; logm(ALLC[k].e + ' Nouvelle vie : ' + ALLC[k].n); return ok(ALLC[k].e + ' Bienvenue en ' + ALLC[k].n + ' !', {happy: 5, stress: 4}); }})).concat([{l: 'Je reste ici'}])})});
+    f: () => { S.cash -= 5000; if (S.job) { logm('🚪 Tu quittes ' + rr(S.job.ch) + ' pour partir à l’étranger.'); quitJob(); } S.ctry = k; if (S.home !== 'parents') S.home = S.homeOwned ? S.home : 'studio'; logm(ALLC[k].e + ' Nouvelle vie : ' + ALLC[k].n); return ok(ALLC[k].e + ' Bienvenue en ' + ALLC[k].n + ' !', {happy: 5, stress: 4}); }})).concat([{l: 'Je reste ici'}])})});

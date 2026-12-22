@@ -43,7 +43,7 @@ function promoModal() {
 }
 function firedModal(why) {
   return {e: '📦', cat: 'job', big: true, title: 'Licencié', text: esc(why) + ' Tu ranges ton casier, rends ta casquette, et tu repars avec ton dernier bulletin.',
-    choices: [{l: 'Ça va aller…', f: () => { if (!S.job) return null; logm('📦 Licencié de chez ' + rr(S.job.ch)); S.flags.are = 18; S.flags.areAmt = Math.round(jobSalary() * 0.57); S.job = null; fx({happy: -15, stress: 8, rep: -4}); return 'Direction Pôle emploi… ou ton propre business ?'; }}]};
+    choices: [{l: 'Ça va aller…', f: () => { if (!S.job) return null; logm('📦 Licencié de chez ' + rr(S.job.ch)); S.flags.are = 18; S.flags.areAmt = Math.round(jobSalary() * 0.57); quitJob(); fx({happy: -15, stress: 8, rep: -4}); return 'Direction Pôle emploi… ou ton propre business ?'; }}]};
 }
 function franchiseOfferModal() {
   const j = S.job, R = RIVALS[j.ch], kind = R.fr.k.includes('drive') ? 'drive' : R.fr.k[0];
@@ -55,8 +55,7 @@ function franchiseOfferModal() {
       {l: 'Je signe, je deviens patron', s: 'Tu quittes ton poste de salarié', dis: plan.ok ? false : 'Pas assez d’apport', f: () => {
         S.co = S.co || newCompany(); applyPlan(plan, 'Prêt reprise ' + R.n);
         const u = mkUnit(kind, city, 'commerce', j.ch); u.inv = inv; u.fame = 14; u.R = 3.8; autoCrew(u); S.co.units.push(u);
-        for (let i = 0; i < 3; i++) mkPerson('crew', {trait: pick(TRAITS).k, unit: u.id});
-        logm('🤝 Tu reprends le ' + R.n + ' de ' + CITIES[city].n + ' en franchise.'); S.job = null; ach('boss'); return '🎉 Te voilà franchisé ' + R.n + ' !'; }},
+        logm('🤝 Tu reprends le ' + R.n + ' de ' + CITIES[city].n + ' en franchise.'); quitJob(); visit(u); ach('boss'); return '🎉 Te voilà franchisé ' + R.n + ' !'; }},
       {l: 'Pas encore, je reste salarié', f: () => 'L’offre tient… peut-être pas éternellement.'}
     ]};
 }
@@ -72,8 +71,7 @@ function bankWorryModal() {
 function bankruptcyModal() {
   return {e: '⚖️', cat: 'resto', big: true, title: 'Liquidation judiciaire', text: 'Le tribunal de commerce prononce la liquidation de ta boîte. Les restos sont vendus aux enchères, les salariés licenciés. Ton patrimoine perso est protégé, mais ta réputation prend cher.',
     choices: [{l: 'C’est dur…', f: () => {
-      for (const u of S.co.units) if (u.mgr) delete S.ppl[u.mgr];
-      for (const p of crewChars()) delete S.ppl[p.id];
+      dropTeams();
       logm('⚖️ Liquidation judiciaire de ta boîte.'); S.co = null; S.flags.bankrupt = true; S.crime.black = 0; S.crime.noire = 0; S.crime.cut = false;
       fx({rep: -15, happy: -20, stress: 10}); return 'On se relève toujours. Cherche un taf ou relance-toi.'; }}]};
 }
@@ -96,7 +94,7 @@ function bailiffModal() {
 }
 function hospitalModal() {
   return {e: '🏥', cat: 'life', title: 'Hospitalisé', text: 'Ton corps lâche : malaise en plein service, direction les urgences. Le médecin t’impose du repos.',
-    choices: [{l: 'Repos forcé', s: 'Plus de temps libre ce mois-ci', f: () => { S.hours = 0; for (const u of units(x => !x.mgr)) u.clean = clamp(u.clean - 8); return ok('Tu ressors requinqué, avec une liste de légumes à manger.', {health: 28, stress: -20, cash: -Math.round(1200 * S.eco.infl)}); }}]};
+    choices: [{l: 'Repos forcé', s: 'Santé +, mais tes affaires tournent sans toi', f: () => { if (S.job) S.perf = clamp(S.perf - 8); for (const u of units(x => !x.mgr)) u.clean = clamp(u.clean - 8); return ok('Tu ressors requinqué, avec une liste de légumes à manger.', {health: 28, stress: -20, cash: -Math.round(1200 * S.eco.infl)}); }}]};
 }
 function deathModal(why) {
   const heirs = S.kids.filter(k => k);
@@ -109,7 +107,7 @@ function inherit(k) {
   S.cash = Math.max(0, S.cash) * 0.75; S.inv.livret *= 0.75; S.inv.etf *= 0.75; S.inv.crypto *= 0.75;
   S.name = k.n; S.gen = (S.gen || 1) + 1; S.age = Math.max(18, kidAge(k));
   S.health = 90; S.happy = 50; S.stress = 30; S.rep = Math.max(8, S.rep * 0.5); S.skill = Math.max(18, S.skill * 0.4); S.perf = 55; S.heat = 0; S.addict = 0;
-  S.job = null; S.edu = {done: {}, cur: null}; S.partner = null; S.married = false; S.wantKid = false;
+  S.job = null; S.edu = {done: {}, cur: null}; for (const id in S.ppl) if (!['crew', 'mgr'].includes(S.ppl[id].role)) delete S.ppl[id]; S.psk = null; S.look = ri(0, LOOKS.length - 1); S.bff = null; S.recs = {}; S.cand = null; if (S.chat) delete S.chat.job; S.partner = null; S.married = false; S.wantKid = false;
   S.kids = []; S.crime = {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: true}; S.mil = newMil();
   if (S.co && S.co.pay > 20000) S.co.pay = 20000;
   logm('🧬 ' + k.n + ' reprend le flambeau (génération ' + S.gen + ').'); ach('heir');
@@ -250,7 +248,7 @@ const EVENTS = [
   {id: 'prudhommes', w: () => 1 + S.crime.black * 4, cd: 12, c: () => isBoss() && (avg(units().map(u => u.morale)) < 48 || S.crime.black > 0), m: () => ({e: '⚖️', cat: 'resto', title: 'Les prud’hommes', text: 'Un ancien équipier t’attaque pour heures sup non payées et licenciement abusif.',
     choices: [{l: 'Transiger', s: fmt(Math.round(8000 * S.eco.infl)), f: () => { coPay(Math.round(8000 * S.eco.infl)); return 'Accord signé, dossier clos.'; }},
       {l: 'Aller au procès', s: S.crime.lawyer ? 'Ton avocat est chaud' : 'Sans avocat attitré', f: () => { if (chance(S.crime.lawyer ? 0.65 : 0.45)) return 'Procès gagné !'; coPay(Math.round(22000 * S.eco.infl)); return ok('Perdu, et ça se sait.', {rep: -3}); }}]})},
-  {id: 'greve', w: 2, cd: 8, c: () => isBoss() && units(u => u.morale < 35).length > 0, m: () => { const u = randUnit(v => v.morale < 35); return {e: '✊', cat: 'resto', title: 'Grève à ' + CN(u), text: `L’équipe de ${UN(u)} débraye : elle réclame de meilleurs salaires et des plannings humains.`,
+  {id: 'greve', w: 2, cd: 8, c: () => isBoss() && units(u => u.morale < 35).length > 0, m: () => { const u = randUnit(v => v.morale < 35); if (u.live) return strikeModal(u); return {e: '✊', cat: 'resto', title: 'Grève à ' + CN(u), text: `L’équipe de ${UN(u)} débraye : elle réclame de meilleurs salaires et des plannings humains.`,
     choices: [{l: 'Tu augmentes les salaires', s: 'SMIC +6 %', f: () => { u.wage = Math.max(u.wage, 1); u.morale = clamp(u.morale + 15); return 'Le travail reprend dans la bonne humeur.'; }},
       {l: 'Prime de 300 € par équipier', s: fmt(300 * u.crew), f: () => { coPay(300 * u.crew); u.morale = clamp(u.morale + 10); return 'Ça calme le jeu.'; }},
       {l: 'Tu refuses tout', f: () => { u.boost -= 0.5; u.morale = clamp(u.morale - 10); return 'Resto fermé une partie du mois. L’ambiance est glaciale.'; }}]}; }},
@@ -269,7 +267,7 @@ const EVENTS = [
         {l: 'Non, je garde 100 %', f: () => ok('Indépendant jusqu’au bout.', {rep: 1})}]}; }},
   {id: 'rachat', w: 0.6, cd: 36, c: () => isBoss() && ownB() && S.co.units.length >= 3 && companyValue() > 1.5e6, m: () => { const v = Math.round(companyValue() * 1.3 * S.co.own);
     return {e: '💼', cat: 'resto', big: true, title: 'Offre de rachat', text: `Un fonds d’investissement veut racheter toute ta boîte. Ta part vaudrait <b>${fmt(v)}</b> (avant 30 % d’impôts).`,
-      choices: [{l: 'Tu vends tout et tu encaisses', s: 'Fin de ta boîte', f: () => { S.cash += v * 0.7; for (const u of S.co.units) if (u.mgr) delete S.ppl[u.mgr]; for (const p of crewChars()) delete S.ppl[p.id]; logm('💼 Tu vends ta boîte pour ' + fmt(v)); S.co = null; return ok('Tu es riche. Et maintenant ?', {happy: 15, rep: 8}); }},
+      choices: [{l: 'Tu vends tout et tu encaisses', s: 'Fin de ta boîte', f: () => { S.cash += v * 0.7; dropTeams(); logm('💼 Tu vends ta boîte pour ' + fmt(v)); S.co = null; return ok('Tu es riche. Et maintenant ?', {happy: 15, rep: 8}); }},
         {l: 'Jamais, c’est mon bébé', f: () => ok('Le fonds repart, impressionné.', {rep: 2})}]}; }},
   {id: 'star', w: 1.2, cd: 10, c: isBoss, m: () => { const u = randUnit(); return {e: '🎤', cat: 'resto', title: 'Une star dans ton resto', text: `Un rappeur très connu débarque à ${UN(u)} avec toute sa team et poste une story avec ton logo.`,
     choices: [{l: 'Tu offres la tournée', f: () => { u.boost += 0.3; u.fame = clamp(u.fame + 5, 0, 35); return ok('Effet garanti.', {N: u.br === 'own' ? 1.5 : 0, rep: 2}); }}]}; }},
@@ -340,9 +338,9 @@ const EVENTS = [
   {id: 'heritage', w: 0.4, cd: 999, c: () => true, m: () => { const a = ri(8, 60) * 1000; return {e: '📜', cat: 'life', title: 'Un héritage surprise', text: `Un grand-oncle que tu n’as jamais vu te laisse ${fmt(a)}.`, choices: [{l: 'Paix à son âme', f: () => ok('Le notaire te fait le virement.', {cash: a})}]}; }},
   {id: 'grippe2', w: 1.2, cd: 12, c: () => S.crime.prison <= 0, m: () => ({e: '🤒', cat: 'life', title: 'Grosse grippe', text: 'Fièvre, courbatures, nez qui coule. Tu es KO.',
     choices: [{l: 'Tu bosses quand même', f: () => ok('Tu contamines la moitié de l’équipe.', {health: -8, stress: 4})},
-      {l: 'Repos une semaine', s: 'Moins de temps libre ce mois-ci', f: () => { S.hours = Math.max(0, S.hours - 20); return ok('Tu te refais une santé.', {health: -2, stress: -4}); }}]})},
+      {l: 'Repos une semaine', s: 'Quelques jours sans paie', f: () => ok('Tu te refais une santé.', S.job ? {health: -2, stress: -4, perf: -3, cash: -Math.round(jobSalary() * 0.1)} : {health: -2, stress: -4})}]})},
   {id: 'burnout', w: 4, cd: 12, c: () => S.stress > 82, m: () => ({e: '🫠', cat: 'life', title: 'Burn-out', text: 'Tu t’effondres d’épuisement. Le médecin est catégorique : il faut t’arrêter.',
-    choices: [{l: 'Un mois de repos complet', f: () => { S.hours = 0; if (S.job) S.perf = clamp(S.perf - 10); for (const u of units(x => !x.mgr)) u.clean = clamp(u.clean - 10); return ok('Tu recharges les batteries.', {stress: -35, happy: 5}); }},
+    choices: [{l: 'Un mois de repos complet', f: () => { if (S.job) S.perf = clamp(S.perf - 10); for (const u of units(x => !x.mgr)) u.clean = clamp(u.clean - 10); return ok('Tu recharges les batteries.', {stress: -35, happy: 5}); }},
       {l: 'Tu continues, pas le choix', f: () => ok('Ton corps n’a pas dit son dernier mot.', {health: -12, stress: -5})}]})},
   {id: 'rencontre', w: 1.4, cd: 8, c: () => !S.partner && S.age < 62 && S.crime.prison <= 0, m: () => { const p = mkPerson('crush', {age: clamp(S.age + ri(-5, 5), 18, 80)});
     return {e: '💘', cat: 'life', title: 'Coup de cœur', text: `En soirée, tu rencontres ${esc(p.n)}. Le courant passe direct.`,

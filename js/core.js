@@ -18,6 +18,7 @@ function poisson(l) { if (l <= 0) return 0; if (l > 30) return Math.max(0, Math.
 
 const NF0 = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 0});
 const NF2 = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 2});
+const NFE = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 2, minimumFractionDigits: 2});
 const NF1 = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 1, minimumFractionDigits: 1});
 function fmt(n) {
   n = +n || 0; const a = Math.abs(n), s = n < 0 ? '−' : '';
@@ -144,7 +145,7 @@ function planHtml(p) {
 function baseState(o) {
   S = {v: VERSION, ctry: o.ctry || 'fr', name: o.name || 'Momo', sur: o.sur || 'Lefast', start: o.start, y: START_YEAR, m: 0, t: 0, age: 18, gen: 1,
     cash: 0, health: 88, happy: 62, stress: 22, rep: 5, skill: 6, perf: 55, heat: 0, addict: 0,
-    hours: 0, used: {}, job: null, xp: {best: -1, months: 0}, edu: {done: {}, cur: null},
+    used: {}, job: null, xp: {best: -1, months: 0}, edu: {done: {}, cur: null},
     co: null, home: 'parents', homeOwned: false, car: 'none', lux: {}, inv: {livret: 0, etf: 0, crypto: 0},
     partner: null, married: false, kids: [], wantKid: false,
     crime: {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: false},
@@ -154,9 +155,9 @@ function baseState(o) {
 }
 function startJob(chain, rank) {
   const boss = mkPerson('boss', {comp: ri(35, 85)});
-  const mates = [0, 1, 2].map(() => mkPerson('mate', {trait: pick(TRAITS).k, age: ri(17, 30)}).id);
-  S.job = {ch: chain, rank: snapRank(chain, rank || 0), months: 0, raise: 0, warn: 0, rel: 55, boss: boss.id, mates};
-  S.xp.best = Math.max(S.xp.best, rank || 0);
+  if (S.job) closeJob();
+  S.job = {ch: chain, rank: snapRank(chain, rank || 0), months: 0, raise: 0, warn: 0, rel: 55, boss: boss.id, mates: []};
+  S.xp.best = Math.max(S.xp.best, rank || 0); jobInit();
 }
 function newGame(o) {
   baseState(o);
@@ -185,8 +186,8 @@ function newGame(o) {
     logm(`🤝 Tu signes avec ${R.n} : ton premier resto ouvre à ${CITIES[u.city].n}.`);
   }
   // l'équipe de départ (persos récurrents)
-  if (S.co) { for (let i = 0; i < 3; i++) mkPerson('crew', {trait: TRAITS[i * 2 + (i ? 1 : 0)].k, unit: S.co.units[0].id, age: ri(18, 35)}); }
-  S.hours = monthHours(); S.yearStart = netWorth();
+  if (S.co) visit(S.co.units[0]);
+  S.flags.maj3 = 1; S.yearStart = netWorth();
   S.news = {d: dateStr(), t: 'Le marché du fast-food français pèse plus de 24 milliards d’euros. Il reste de la place pour un nouveau roi.'};
   S.hist.nw.push(Math.round(netWorth()));
   return S;

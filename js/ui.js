@@ -109,7 +109,7 @@ function barsHtml(vals) {
 function actBtn(id, label) {
   const a = A[id]; if (!a) return '';
   const can = canDo(id), c = a.cost ? a.cost() : 0, used = S.used[id] || 0, ch = [];
-  if (a.h) ch.push('⏱️ ' + a.h + ' h'); if (c) ch.push((a.co ? '🏢 ' : '') + fmt(c)); if (used && a.max < 10) ch.push(used + '/' + a.max);
+  if (c) ch.push((a.co ? '🏢 ' : '') + fmt(c)); if (used && a.max < 10) ch.push(used + '/' + a.max);
   return `<button class="act" data-a="act" data-id="${id}" ${can === true ? '' : 'disabled'}><span class="t"><b>${esc(label || a.l)}</b><small>${esc(a.d || '')}</small>${can !== true ? `<small class="why">${esc(can)}</small>` : ''}</span><span class="ch">${ch.map(x => `<span>${esc(x)}</span>`).join('')}</span>${a.menu ? '<span class="go">›</span>' : ''}</button>`;
 }
 const acts = ids => `<div class="acts">${ids.map(i => actBtn(i)).join('')}</div>`;
@@ -150,8 +150,8 @@ function navItems() {
   return n;
 }
 function dockHtml() {
-  return `<footer class="dock"><div class="row1"><div class="hrs">⏱️ ${Math.max(0, Math.round(S.hours))} h <small>de temps libre</small></div><button class="next" data-a="next" ${Q.length || S.over ? 'disabled' : ''}>Mois suivant ▶</button></div>
-<nav class="tabs" aria-label="Onglets">${navItems().map(([k, i, l]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}><i>${i}</i><span>${l}</span></button>`).join('')}</nav></footer>`;
+  return `<footer class="dock"><div class="row1"><div class="hrs ${S.cash < 0 ? 'neg' : ''}">${fmt(S.cash)} <small>${dateStr()}</small></div><button class="next" data-a="next" ${Q.length || S.over ? 'disabled' : ''}>Mois suivant ▶</button></div>
+<nav class="tabs" aria-label="Onglets">${navItems().map(([k, i, l]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}><i>${i}</i><span>${l}</span>${k === 'team' ? bdg(teamBadge()) : k === 'work' ? bdg(workBadge()) : ''}</button>`).join('')}</nav></footer>`;
 }
 
 // ---------- Onglet Accueil ----------
@@ -165,8 +165,12 @@ function homeScene() {
 }
 function alertsHtml() {
   const a = [], co = S.co;
+  if (!JAILED()) {
+    if (S.job) { const n = decOpen('job'), T = jobTeam().filter(storyDue), c = chatUnread('job'); if (n) a.push(['mid', '⚖️ ' + n + ' chose' + (n > 1 ? 's' : '') + ' à trancher au boulot', 'work']); if (T.length) a.push(['mid', '❗ ' + first(T[0]) + (T.length > 1 ? ' et ' + (T.length - 1) + ' autre' + (T.length > 2 ? 's' : '') + ' veulent' : ' veut') + ' te parler', 't:gens']); else if (c) a.push(['mid', '💬 ' + c + ' message' + (c > 1 ? 's' : '') + ' dans le groupe', 't:chat']); }
+    if (co) for (const u of co.units) if (lively(u)) { const n = unitBadge(u), b = brkN(u), T = teamOf(u).filter(storyDue); if (b) a.push(['bad', '💥 ' + b + ' panne' + (b > 1 ? 's' : '') + ' à ' + unitName(u), 'u:' + u.id + ':matos']); if (n > b) a.push(['mid', (T.length ? '❗ ' + first(T[0]) + ' veut te parler' : '👀 ' + (n - b) + ' chose' + (n - b > 1 ? 's' : '') + ' t’attend' + (n - b > 1 ? 'ent' : '')) + ' à ' + unitName(u), 'u:' + u.id + (T.length ? ':eq' : '')]); }
+  }
   if (co && co.cash < 0) a.push(['bad', '🏦 Trésorerie de ta boîte dans le rouge : ' + fmt(co.cash), 'work']);
-  if (co) for (const u of co.units) { if (u.build > 0) continue; if (u.closed > 0) a.push(['bad', '🚫 ' + unitName(u) + ' est fermé (' + u.closed + ' mois)', 'u:' + u.id]); else if (u.clean < 45) a.push(['bad', '🧼 Propreté limite à ' + unitName(u), 'u:' + u.id]); else if (u.last && u.last.ebe < 0) a.push(['mid', '📉 ' + unitName(u) + ' perd de l’argent', 'u:' + u.id]); else if (u.last && u.last.load > 1.05) a.push(['mid', '🔥 ' + unitName(u) + ' refuse des clients : renforce l’équipe', 'u:' + u.id]); }
+  if (co) for (const u of co.units) { if (u.build > 0) continue; if (u.closed > 0) a.push(['bad', '🚫 ' + unitName(u) + ' est fermé (' + u.closed + ' mois)', 'u:' + u.id]); else if (u.clean < 45) a.push(['bad', '🧼 Propreté limite à ' + unitName(u), 'u:' + u.id + ':matos']); else if (u.last && u.last.ebe < 0) a.push(['mid', '📉 ' + unitName(u) + ' perd de l’argent', 'u:' + u.id]); else if (u.last && u.last.load > 1.05) a.push(['mid', '🔥 ' + unitName(u) + ' refuse des clients : renforce l’équipe', 'u:' + u.id + ':eq']); }
   if (S.health < 35) a.push(['bad', '❤️ Ta santé est fragile, lève le pied', 'vie']);
   if (S.stress > 75) a.push(['bad', '😰 Stress au maximum, risque de burn-out', 'vie']);
   if (S.heat > 60) a.push(['bad', '🕵️ Les autorités s’intéressent de près à toi', 'gris']);
@@ -176,7 +180,7 @@ function alertsHtml() {
   if (S.cash < 0) a.push(['bad', '💳 Ton compte perso est à découvert', 'vie']);
   if (S.job && S.job.warn) a.push(['mid', '⚠️ ' + S.job.warn + ' avertissement' + (S.job.warn > 1 ? 's' : '') + ' au boulot (3 = dehors)', 'work']);
   if (!a.length) return '';
-  return card('À voir', a.slice(0, 6).map(([c, t, go]) => `<button class="alert ${c}" data-a="go" data-go="${esc(go)}">${esc(t)}<span>›</span></button>`).join(''));
+  return card('À voir', a.slice(0, 7).map(([c, t, go]) => `<button class="alert ${c}" data-a="go" data-go="${esc(go)}">${esc(t)}<span>›</span></button>`).join(''));
 }
 function tabHome() {
   const sc0 = homeScene(), co = S.co, L = co && co.last;
@@ -201,29 +205,30 @@ function tabHome() {
 // ---------- Onglet Taf / Restos ----------
 function unitCardHtml(u) {
   const b = unitBrand(u), L = u.last;
-  return `<button class="ucard" data-a="unit" data-id="${u.id}"><span class="ic" style="background:${b.c1}">${KINDS[u.kind].e}</span><span class="t"><b>${esc(unitName(u))}</b><small>${LOCS[u.loc].n} · ${stars(u.R)} · 🧼 ${Math.round(u.clean)} · 💪 ${Math.round(u.morale)}${u.mgr ? ' · 🧑‍💼' : ''}${u.closed > 0 ? ' · <span class="bad">fermé</span>' : ''}</small></span><span class="v">${u.build > 0 ? `<b>🏗️</b><small>ouvre dans ${u.build} mois</small>` : `<b class="${L && L.ebe < 0 ? 'bad' : ''}">${L ? sfmt(L.ebe) : 'Nouveau'}</b><small>${L ? fmt(L.ca) + ' CA' : 'ouvre ce mois'}</small>`}</span></button>`;
+  return `<button class="ucard" data-a="unit" data-id="${u.id}"><span class="ic" style="background:${b.c1}">${KINDS[u.kind].e}</span><span class="t"><b>${esc(unitName(u))}</b><small>${LOCS[u.loc].n} · ${stars(u.R)} · 🧼 ${Math.round(u.clean)} · 💪 ${Math.round(u.morale)}${u.mgr ? ' · 🧑‍💼' : ''}${u.closed > 0 ? ' · <span class="bad">fermé</span>' : ''}</small>${unitBadge(u) ? `<small class="good">👀 ${unitBadge(u)} chose${unitBadge(u) > 1 ? 's' : ''} à voir</small>` : ''}</span><span class="v">${u.build > 0 ? `<b>🏗️</b><small>ouvre dans ${u.build} mois</small>` : `<b class="${L && L.ebe < 0 ? 'bad' : ''}">${L ? sfmt(L.ebe) : 'Nouveau'}</b><small>${L ? fmt(L.ca) + ' CA' : 'ouvre ce mois'}</small>`}</span></button>`;
 }
 function tabWork() {
   let h = '';
-  const co = S.co;
+  const co = S.co, vu = viewU(); if (vu) return restoPage(vu);
   if (S.crime.prison > 0) h += card('🔒 En prison', `<p>Encore <b>${S.crime.prison} mois</b> derrière les barreaux. Ta boîte tourne sans toi : mieux vaut que chaque resto ait un directeur.</p>`);
   if (co && (co.units.length || co.brand)) {
+    if (co.units.length) h += card('🍔 Tes points de vente (' + co.units.length + ')', `<p class="lbl">Touche un resto pour entrer dedans.</p><div class="ulist">${co.units.map(unitCardHtml).join('')}</div><div class="acts top">${actBtn('ouvrir')}</div>`);
+    else h += card('🏗️ Premier point de vente', '<p>Ta marque existe, il lui faut un toit.</p>' + acts(['ouvrir']));
     const L = co.last;
     h += card('🏢 Ta boîte', `<div class="kpis">${kpi('Trésorerie', fmt(co.cash), co.cash < 0 ? 'bad' : '')}${kpi('Dettes', fmt(debtTotal()))}${kpi('CA du mois', L ? fmt(L.ca) : '—')}${kpi('Bénéfice', L ? sfmt(L.profit) : '—', L ? (L.profit >= 0 ? 'good' : 'bad') : '')}</div>` +
       (L ? `<details class="det"><summary>Détail du mois</summary><div class="plan"><div><span>Résultat des restos</span><b>${sfmt(L.ebe)}</b></div>${L.fr ? `<div><span>Réseau de franchise</span><b>${sfmt(L.fr)}</b></div>` : ''}${L.intl ? `<div><span>International</span><b>${sfmt(L.intl)}</b></div>` : ''}${L.subs ? `<div><span>Filiales</span><b>${sfmt(L.subs)}</b></div>` : ''}<div><span>Siège</span><b>${sfmt(-L.hq)}</b></div><div><span>Intérêts</span><b>${sfmt(-L.interest)}</b></div><div><span>Ton salaire + charges</span><b>${sfmt(-L.pay)}</b></div><div><span>Impôts</span><b>${sfmt(-L.tax)}</b></div>${L.skim ? `<div><span>Caisse noire</span><b>${sfmt(-L.skim)}</b></div>` : ''}<div><span>Remboursement des prêts</span><b>${sfmt(-L.principal)}</b></div></div></details>` : '') +
       `<p class="mut sm">Ton salaire : ${fmt(co.pay)}/mois${co.own < 1 ? ` · tu détiens ${Math.round(co.own * 100)} % de la boîte` : ''}</p>` + acts(['salaire', 'divid', 'apport', 'emprunt', 'rembourser']));
     if (co.brand) {
       const b = co.brand, CC = CONCEPTS[b.cc];
-      h += card('🎨 ' + esc(b.name), `<p class="mut sm">${CC.e} ${CC.n} · ${b.items.length ? 'carte : ' + esc(b.items.slice(-4).join(', ')) : 'carte classique'}</p>${gaugeRow('📣 Notoriété', b.N)}${gaugeRow('🍽️ Qualité', brandQ())}` +
-        `<h4>Gamme de produits</h4>${seg('bset', 'tier', Object.keys(TIERS).map(k => [k, TIERS[k].n]), b.tier)}<p class="mut sm">${TIERS[b.tier].d}</p>` +
-        `<h4>Prix de ta carte</h4>${seg('bset', 'P', PRICES.map(p => [p, (p >= 1 ? '+' : '−') + Math.round(Math.abs(p - 1) * 100) + ' %']), b.P)}<p class="mut sm">Menu à ${NF2.format(CC.t * b.P * S.eco.infl)} € en moyenne. Plus cher = plus de marge mais moins de clients, surtout si la qualité ne suit pas.</p>` + acts(['rd', 'pub']));
+      h += card('🎨 ' + esc(b.name), `<p class="mut sm">${CC.e} ${CC.n} · carte : ${esc(menuOf(b).map(r => r.n).slice(0, 5).join(', '))}</p>${gaugeRow('📣 Notoriété', b.N)}${gaugeRow('🍽️ Qualité', brandQ())}` +
+        `<h4>Ta carte</h4>${menuHtml()}<h4>Gamme de produits</h4>${seg('bset', 'tier', Object.keys(TIERS).map(k => [k, TIERS[k].n]), b.tier)}<p class="mut sm">${TIERS[b.tier].d}</p>` +
+        `<h4>Prix de ta carte</h4>${seg('bset', 'P', PRICES.map(p => [p, p === 1 ? 'Normal' : (p > 1 ? '+' : '−') + Math.round(Math.abs(p - 1) * 100) + ' %']), b.P)}<p class="mut sm">Menu à ${NFE.format(CC.t * b.P * S.eco.infl)} € en moyenne. Plus cher = plus de marge mais moins de clients, surtout si la qualité ne suit pas.</p>` + acts(['rd', 'pub']));
     }
-    if (co.units.length) h += card('🍔 Tes points de vente (' + co.units.length + ')', `<div class="ulist">${co.units.map(unitCardHtml).join('')}</div><div class="acts top">${actBtn('ouvrir')}</div>`);
-    else h += card('🏗️ Premier point de vente', '<p>Ta marque existe, il lui faut un toit.</p>' + acts(['ouvrir']));
     h += card('🧠 Gérer', acts(['tournee', 'nego', 'compta']));
     if (!co.brand) h += card('🎨 Ta propre marque', '<p class="mut">Tu es franchisé. Un jour, tu pourrais lancer ta propre enseigne à côté.</p>' + acts(['creermarque']));
   } else if (S.job) {
     const j = S.job, nx = nextRank(j), boss = PP(j.boss);
+    jobInit(); h += jobPostHtml();
     h += card('💼 ' + esc(rankName(j.ch, j.rank)) + ' chez ' + esc(RIVALS[j.ch].n), `<div class="kpis">${kpi('Salaire net', fmt(jobSalary()))}${kpi('Ancienneté au poste', j.months + ' mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 ' + esc(boss ? first(boss) : 'Ton manager'), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} avertissement${j.warn > 1 ? 's' : ''} : au 3ᵉ, c’est la porte.</p>` : ''}` +
       (nx ? `<p class="mut sm">Prochain poste : <b>${esc(nx.n)}</b> (${fmt(nx.s * S.eco.infl * (ALLC[S.ctry || 'fr'].w || 1))}).</p>` : '<p class="good sm">Tu es au sommet de ' + esc(RIVALS[j.ch].n) + ' !</p>') + acts(['bosser', 'hsup', 'lecher', 'elearn', 'raise', 'askpromo']));
     h += card('🎓 Formations', (S.edu.cur ? `<p>En cours : <b>${EDU[S.edu.cur.k].n}</b> (encore ${S.edu.cur.left} mois)</p>` : '') + acts(['edu']));
@@ -231,26 +236,6 @@ function tabWork() {
   } else {
     h += card('🔎 Sans emploi', '<p>Trouve un job, ou lance-toi directement si tu as un apport.</p>' + acts(['chercher', 'lancer', 'devenirfr', 'edu']));
   }
-  return h;
-}
-
-// ---------- Onglet Équipe ----------
-function tabTeam() {
-  let h = '';
-  if (S.job) {
-    const b = PP(S.job.boss);
-    h += card('🧑‍💼 Ton manager', b ? `<p>${b.e} <b>${esc(b.n)}</b></p>${gaugeRow('🤝 Relation', S.job.rel)}` : '');
-    h += card('👥 Tes collègues', S.job.mates.map(PP).filter(Boolean).map(p => { const T = TRAITS.find(t => t.k === p.trait); return `<div class="pp-row"><span class="fc">${p.e}</span><span><b>${esc(p.n)}</b><small>${T ? T.n + ' · ' + T.d : ''}</small></span></div>`; }).join('') + acts(['aider', 'lecher']));
-  }
-  if (S.co && S.co.units.length) {
-    const U = S.co.units, crew = sum(U, u => u.crew), mor = avg(U.map(u => u.morale)), cost = sum(U, u => (u.last && u.last.staff) || 0);
-    h += card('👥 Ton équipe', `<div class="kpis">${kpi('Équipiers', nb(crew))}${kpi('Moral moyen', Math.round(mor), mor < 40 ? 'bad' : mor > 60 ? 'good' : '')}${kpi('Masse salariale', fmt(cost) + '/mois')}${kpi('Directeurs', managers().length)}</div><p class="mut sm">Effectifs, salaires et formation se règlent resto par resto (touche un resto dans l’onglet Restos).</p>` + acts(['prime', 'soireeteam', 'mutuelle']));
-    const M = managers();
-    h += card('🧑‍💼 Tes directeurs', (M.length ? M.map(m => { const u = U.find(x => x.id === m.unit); return `<button class="ucard" data-a="mgr" data-id="${m.id}"><span class="ic fc">${m.e}</span><span class="t"><b>${esc(m.n)}</b><small>${u ? esc(unitName(u)) : 'Sans affectation'} · compétence ${m.comp} · loyauté ${Math.round(m.loyal)}</small></span><span class="v"><b>${fmt(m.sal)}</b><small>/mois</small></span></button>`; }).join('') : '<p class="mut">Aucun directeur : c’est toi qui fais tout. Au-delà de 2 points de vente sans directeur, la qualité s’effondre.</p>') + acts(['recruter', 'seminaire']));
-    const C = crewChars();
-    if (C.length) h += card('⭐ Les têtes de l’équipe', C.map(p => { const T = TRAITS.find(t => t.k === p.trait), u = U.find(x => x.id === p.unit); return `<div class="pp-row"><span class="fc">${p.e}</span><span><b>${esc(p.n)}</b><small>${T ? T.n + ' · ' + T.d : ''}${u ? ' · ' + esc(CITIES[u.city].n) : ''}</small></span></div>`; }).join(''));
-  }
-  if (!S.job && !(S.co && S.co.units.length)) h += card('👥 Équipe', '<p class="mut">Pas encore d’équipe. Trouve un job ou ouvre ton premier point de vente.</p>');
   return h;
 }
 
@@ -279,7 +264,7 @@ function tabEmpire() {
 // ---------- Onglet Vie ----------
 function tabVie() {
   const H = HOMES[S.home], C = CARS[S.car], p = PP(S.partner);
-  let h = card('🏡 Ta vie', `<div class="plan"><div><span>Logement</span><b>${H.e} ${H.n}${S.homeOwned ? ' (à toi)' : ''}</b></div><div><span>Voiture</span><b>${C.e} ${C.n}</b></div><div><span>Amour</span><b>${p ? (S.married ? '💍 ' : '💘 ') + esc(p.n) : 'Célibataire'}</b></div><div><span>Enfants</span><b>${S.kids.length ? S.kids.map(k => esc(k.n.split(' ')[0]) + ' (' + kidAge(k) + ' ans)').join(', ') : 'Aucun'}</b></div><div><span>Dépenses perso</span><b>${fmt(livingCost())}/mois</b></div><div><span>Placements</span><b>${fmt(invValue())}</b></div></div>` +
+  let h = card('🏡 Ta vie', `<div class="pcard">${face(me(), 66)}<div><b>${esc(S.name)} ${esc(S.sur)}</b><small>${S.age} ans · ${esc(statusLine())}</small><button class="mini" data-a="looks" style="margin-top:6px">🪞 Changer de tête</button></div></div><div class="plan"><div><span>Logement</span><b>${H.e} ${H.n}${S.homeOwned ? ' (à toi)' : ''}</b></div><div><span>Voiture</span><b>${C.e} ${C.n}</b></div><div><span>Amour</span><b>${p ? (S.married ? '💍 ' : '💘 ') + esc(p.n) : 'Célibataire'}</b></div><div><span>Enfants</span><b>${S.kids.length ? S.kids.map(k => esc(k.n.split(' ')[0]) + ' (' + kidAge(k) + ' ans)').join(', ') : 'Aucun'}</b></div><div><span>Dépenses perso</span><b>${fmt(livingCost())}/mois</b></div><div><span>Placements</span><b>${fmt(invValue())}</b></div></div>` +
     gaugeRow('❤️ Santé', S.health) + gaugeRow('😊 Moral', S.happy) + gaugeRow('😰 Stress', S.stress, true) + (p ? gaugeRow('💞 Couple', p.rel) : '') + (S.addict > 10 ? gaugeRow('🎰 Addiction au jeu', S.addict, true) : ''));
   h += card('🌍 Pays', `<p>Tu vis en ${ALLC[S.ctry || 'fr'].e} <b>${ALLC[S.ctry || 'fr'].n}</b>.</p>` + acts(['expat']));
   h += card('🎉 Se faire du bien', acts(['sport', 'soiree', 'jeux', 'vacances', 'psy', 'casinoA']));
@@ -319,9 +304,12 @@ function tabPlus() {
   return h;
 }
 const GUIDE = [
-  ['⏱️', 'Le temps', 'Chaque « Mois suivant » fait tourner le jeu. Tes actions coûtent des heures de temps libre, rechargées chaque mois.'],
-  ['💼', 'Salarié', 'Bosse, monte en grade, économise. Directeur avec de bons résultats, ton enseigne peut te proposer une franchise.'],
-  ['🍔', 'Patron', 'Ouvre des points de vente, règle les effectifs, les salaires, la pub et la livraison resto par resto. Surveille la note clients et la propreté.'],
+  ['📅', 'Le temps', 'Chaque « Mois suivant » fait tourner le jeu. Entre deux mois, fais tout ce que tu veux : la plupart des actions se font une fois par mois.'],
+  ['💼', 'Salarié', 'Choisis ton poste, joue ton service, tranche les petites histoires du mois. Bosse, monte en grade, économise : un bon directeur peut se voir offrir une franchise.'],
+  ['👥', 'Les gens', 'Chacun a son caractère, son humeur et sa mémoire. Discute pour découvrir ce qu’il aime. Un ❗ veut dire qu’on a un truc important à te dire. Les proches restent dans ton carnet et peuvent te suivre… ou ouvrir en face.'],
+  ['🍔', 'Patron', 'Touche un resto pour entrer dedans. Dans la vue, tout se touche : gens, clients, matos, taches. Tu n’as pas besoin de passer partout : un resto où tu ne vas pas tourne tout seul.'],
+  ['🔥', 'Coup de feu', 'Une minute de rush à jouer au doigt. Un seul compte par mois et par resto, les autres sont pour le record. Un resto que tu ne joues pas n’est pas puni.'],
+  ['📦', 'Stocks', 'La prévision du mois dit de quoi tu vas manquer. Commande juste, ou laisse la commande type.'],
   ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Nouveaux produits, campagnes de pub et bonnes notes la font grimper.'],
   ['👑', 'Empire', 'Réseau de franchise, international, rachat des concurrents en bourse, introduction en bourse : vise la place de McDonald’s.'],
   ['🕶️', 'Magouilles', 'Petites combines, ou le vrai milieu : trafic, racket, blanchiment, gangs et quartiers. L’enquête avance dans l’ombre, puis c’est le procès et la prison. Tu peux tout couper ou te ranger quand tu veux.'],
@@ -359,7 +347,7 @@ function startHtml() {
   return `<div class="startwrap"><div class="wrap"><div class="hero"><div class="scene">${scene({kind: 'resto', c1: '#d8352a', c2: '#ffbe2e', name: 'Empire Fast-Food', crowd: 8})}</div><h1>Empire Fast-Food</h1><p class="tag">Du tablier au trône du burger. Gère tes restos, ton équipe, ta vie… et tes petites combines.</p></div>` +
     (has.length ? card('▶️ Continuer', has.map(x => `<button class="ucard" data-a="slot" data-n="${x.n}"><span class="ic">${x.n}</span><span class="t"><b>${esc(x.s.name)}${x.s.over ? ' 🕯️' : ''}</b><small>${esc(x.s.status)} · ${esc(x.s.date)}</small></span><span class="v"><b>${fmt(x.s.nw)}</b></span></button>`).join('')) : '') +
     card('✨ Nouvelle partie', `<div class="two"><label class="fld">Prénom<input type="text" data-ng="name" maxlength="20" placeholder="Momo" value="${esc(NG.name)}" autocomplete="off"></label><label class="fld">Nom<input type="text" data-ng="sur" maxlength="20" placeholder="Lefast" value="${esc(NG.sur)}" autocomplete="off"></label></div>` +
-      `<label class="fld">Ton pays<select data-ng="ctry">${Object.keys(ALLC).map(k => `<option value="${k}" ${k === NG.ctry ? 'selected' : ''}>${ALLC[k].e} ${esc(ALLC[k].n)}</option>`).join('')}</select></label>` +
+      `<p class="fld">Ta tête</p>${looksHtml('ngset', NG.look || 0)}<label class="fld">Ton pays<select data-ng="ctry">${Object.keys(ALLC).map(k => `<option value="${k}" ${k === NG.ctry ? 'selected' : ''}>${ALLC[k].e} ${esc(ALLC[k].n)}</option>`).join('')}</select></label>` +
       `<h4>Ton point de départ</h4>` + opt('equipier', '🧑‍🍳', 'Équipier', '18 ans, 350 € en poche. Tu commences en cuisine chez un géant et tu gravis les échelons.') +
       opt('snack', '🚚', 'Snack ou food truck', '24 ans, 32 000 € d’économies. Ta marque, ton concept, ton premier point de vente.') +
       opt('franchise', '🏪', 'Franchisé', '32 ans, 185 000 € d’apport. Tu ouvres un resto sous une grande enseigne.') + more +
@@ -383,23 +371,39 @@ function render(keepModal) {
   const old = scroller(), y = old ? old.scrollTop : 0;
   if (!S || VIEW === 'start') { app.innerHTML = `<div class="scroller">${startHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
   if (S.over) { app.innerHTML = `<div class="scroller">${endHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
-  const tabs = navItems().map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home';
+  wake(); const tabs = navItems().map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
   const body = {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus}[S.tab]();
-  app.innerHTML = `<div class="scroller">${headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + dockHtml();
+  app.innerHTML = `<div class="scroller">${vu ? unitHeader(vu) : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + dockHtml();
+  typo(app); const vi = $('#app svg.inside'); if (vi && vi.addEventListener) vi.addEventListener('click', () => {});   // sans écouteur direct, l'iPhone n'envoie pas de clic sur un dessin
   scroller().scrollTop = y;
   if (!keepModal) showModal();
+}
+// ponctuation française : jamais de « ? » ou de guillemet tout seul en début de ligne
+const TYPO = /\u00ab | ([?!:;%\u20ac\u00bb])/g;
+const nbsp = t => t.replace(TYPO, (m, c) => c ? '\u00a0' + c : '\u00ab\u00a0');
+function typo(el) { if (!el || !document.createTreeWalker) return; const w = document.createTreeWalker(el, 4); let n; while ((n = w.nextNode())) { const t = n.nodeValue; if (t.length > 2 && / [?!:;%\u20ac\u00bb]|\u00ab /.test(t) && n.parentNode.tagName !== 'TEXTAREA') n.nodeValue = nbsp(t); } }
+// met en route les nouveautés sur une partie commencée avant
+function wake() {
+  if (S.job && !S.job.v2) jobInit(); S.recs = S.recs || {};
+  if (!S.flags.maj3) { S.flags.maj3 = 1; if (S.t > 0 && !Q.length) Q.push(majModal()); }
+}
+function majModal() {
+  const u = S.co && S.co.units.find(x => !(x.build > 0)), ch = [];
+  if (u) ch.push({l: '🍔 Entrer dans mon resto', s: unitName(u), f: () => { openUnit(u.id); return null; }});
+  if (S.job) ch.push({l: '🔥 Voir mon taf', s: 'Ton poste, tes collègues et le service à jouer', f: () => { S.tab = 'work'; return null; }});
+  return {e: '🎁', cat: 'sys', title: 'Grosse mise à jour', text: '<p>Ta partie continue, rien n’est perdu. Ce qui change :</p><ul class="maj"><li><b>Plus d’heures à compter</b> : agis autant que tu veux, dans la limite d’une ou deux fois par mois.</li><li><b>Des équipes vivantes</b> : caractères, humeurs, souvenirs, histoires, groupe de discussion, clans et rumeurs.</li><li><b>Tes restos de l’intérieur</b> : touche les gens, le matos et les taches, invente tes recettes, gère les stocks, les habitués, les soirées, le quartier et le concurrent d’en face.</li><li><b>Le service en direct</b> : une minute de rush à jouer au doigt.</li></ul>', choices: ch.concat([{l: 'On verra ça après'}])};
 }
 function showModal() {
   const el = $('#modal'), m = Q[0];
   if (!m) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('lock'); return; }
   el.hidden = false; document.body.classList.add('lock');
-  el.innerHTML = `<div class="sheet ${m.wide ? 'wide' : ''} cat-${m.cat || 'sys'}" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sh-head"><span class="badge">${m.e || '🍔'}</span><h2 id="mt">${esc(m.title).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')}</h2>${Q.length > 1 ? `<em>+${Q.length - 1}</em>` : ''}</div><div class="sh-body">${m.text || ''}</div><div class="choices">${(m.choices || [{l: 'OK'}]).map((c, i) => `<button data-a="ch" data-i="${i}" ${c.dis ? 'disabled' : ''}><b>${c.raw ? c.l : esc(c.l)}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}${c.dis && String(c.dis).trim() ? `<small class="why">${esc(c.dis)}</small>` : ''}</button>`).join('')}</div></div>`;
+  el.innerHTML = `<div class="sheet ${m.wide ? 'wide' : ''} cat-${m.cat || 'sys'}" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sh-head"><span class="badge">${m.e || '🍔'}</span><h2 id="mt">${esc(m.title).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')}</h2>${Q.length > 1 ? `<em>+${Q.length - 1}</em>` : ''}</div><div class="sh-body">${m.text || ''}</div><div class="choices">${(m.choices || [{l: 'OK'}]).map((c, i) => `<button data-a="ch" data-i="${i}" ${c.dis ? 'disabled' : ''}><b>${c.raw ? c.l : esc(c.l)}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}${c.dis && String(c.dis).trim() ? `<small class="why">${esc(c.dis)}</small>` : ''}</button>`).join('')}</div></div>`; typo(el);
 }
 let MODAL_SCROLL = 0;
 function refreshModal() { const sh = $('#modal .sheet'); MODAL_SCROLL = sh ? sh.scrollTop : 0; showModal(); const sh2 = $('#modal .sheet'); if (sh2) sh2.scrollTop = MODAL_SCROLL; }
 function toast(t) {
   const box = $('#toast'); if (!box || !t) return;
-  const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; box.appendChild(d);
+  const d = document.createElement('div'); d.className = 'tst'; d.textContent = nbsp(t); box.appendChild(d);
   while (box.children.length > 2) box.firstChild.remove();
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 2800);
 }
@@ -425,11 +429,13 @@ function choose(i) {
 
 // ---------- Clics ----------
 const H = {
-  tab: d => { S.tab = d.t; render(); toTop(); },
-  go: d => { if (d.go.startsWith('u:')) { Q.unshift(unitModal(d.go.slice(2))); showModal(); return; } S.tab = d.go; render(); toTop(); },
+  tab: d => { if (S.tab === d.t && d.t === 'work') S.rv = null; S.tab = d.t; render(); toTop(); },
+  go: d => { const x = d.go.split(':'); if (x[0] === 'u') { openUnit(x[1], x[2]); render(); toTop(); return; } if (x[0] === 't') { S.tab = 'team'; TSUB = x[1]; if (x[2]) S.tu = x[2]; render(); toTop(); if (TSUB === 'chat') toChat(); return; } S.tab = d.go; if (d.go === 'work') S.rv = null; render(); toTop(); },
   act: d => { const r = doAct(d.id); flushNotes(); handleResult(r); if (S) save(); render(); },
-  unit: d => { const m = unitModal(d.id); if (m) { Q.unshift(m); showModal(); } },
-  mgr: d => { const m = mgrModal(d.id); if (m) { Q.unshift(m); showModal(); } },
+  unit: d => { if (openUnit(d.id)) { save(); render(); toTop(); } },
+  uback: () => { S.rv = null; render(); toTop(); },
+  mgr: d => open1(personModal(d.id)),
+  ...LIVE_H(),
   stake: d => { Q.unshift(stakeModal(d.id)); showModal(); },
   upg: d => { const r = buyUpg(d.id); toast(r); save(); render(); },
   ch: d => choose(+d.i),
@@ -456,8 +462,8 @@ const H = {
     if (NG.start === 'equipier') o.chain = NG.chain;
     if (NG.start === 'snack') Object.assign(o, {concept: NG.concept, brandName: (NG.brandName || '').trim() || BRAND_IDEAS[NG.concept][0], color: NG.color, kind: NG.kind, city: NG.city, loc: NG.loc});
     if (NG.start === 'franchise') Object.assign(o, {fbrand: NG.fbrand, kind: NG.fkind, city: NG.fcity, loc: NG.floc});
-    SLOT = slot; Q = []; newGame(o); VIEW = 'game'; S.tab = 'home'; save(); render(); toTop();
-    Q.push({e: '👋', cat: 'sys', title: 'Bienvenue, ' + S.name + ' !', text: `<p>${NG.start === 'equipier' ? 'Ton premier jour en cuisine commence. Bosse bien, économise, et un jour tu seras le patron.' : NG.start === 'snack' ? 'Ton premier point de vente est prêt. Règle ton équipe et tes prix, puis appuie sur « Mois suivant ».' : 'Ton resto est signé. Une grande enseigne, c’est des clients dès le premier jour… et des redevances.'}</p><p class="mut">Chaque mois : utilise ton temps libre, prends des décisions, puis passe au mois suivant. Tout se sauvegarde tout seul.</p>`, choices: [{l: 'Let’s go 🍔'}]});
+    SLOT = slot; Q = []; newGame(o); S.look = +(NG.look || 0); VIEW = 'game'; S.tab = 'home'; save(); render(); toTop();
+    Q.push({e: '👋', cat: 'sys', title: 'Bienvenue, ' + S.name + ' !', text: `<p>${NG.start === 'equipier' ? 'Ton premier jour en cuisine commence. Bosse bien, économise, et un jour tu seras le patron.' : NG.start === 'snack' ? 'Ton premier point de vente est prêt. Règle ton équipe et tes prix, puis appuie sur « Mois suivant ».' : 'Ton resto est signé. Une grande enseigne, c’est des clients dès le premier jour… et des redevances.'}</p><p class="mut">Chaque mois : agis, parle à ton équipe, tranche ce qu’il y a à trancher, puis passe au mois suivant. Tout se sauvegarde tout seul.</p>`, choices: [{l: 'Let’s go 🍔'}]});
     showModal();
   },
   slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (S && !S.over) save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
@@ -474,11 +480,11 @@ function dbg(t) { if (!DEBUG) return; let d = document.getElementById('dbg'); if
 if (DEBUG) { window.addEventListener('error', e => dbg('ERREUR ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); window.addEventListener('unhandledrejection', e => dbg('PROMESSE ' + (e.reason && e.reason.message || e.reason))); for (const ev of ['touchstart', 'pointerdown']) document.addEventListener(ev, e => dbg(ev + ' sur ' + (e.target.closest('[data-a]') ? e.target.closest('[data-a]').dataset.a : e.target.tagName)), true); }
 document.addEventListener('click', e => {
   const b0 = e.target.closest('[data-a]');
-  if (DEBUG) dbg('click ' + (b0 ? b0.dataset.a + ' ' + (b0.dataset.id || b0.dataset.t || b0.dataset.i || '') + (b0.disabled ? ' (désactivé)' : '') : e.target.tagName) + ' · Q=' + Q.length + ' · h=' + (S ? S.hours : '-') + ' · t=' + (S ? S.t : '-'));
+  if (DEBUG) dbg('click ' + (b0 ? b0.dataset.a + ' ' + (b0.dataset.id || b0.dataset.t || b0.dataset.i || '') + (b0.disabled ? ' (désactivé)' : '') : e.target.tagName) + ' · Q=' + Q.length + ' · t=' + (S ? S.t : '-'));
   const b = b0; if (!b || b.disabled) return;
   const f = H[b.dataset.a]; if (!f) return;
   e.preventDefault();
-  try { f(b.dataset, b); if (DEBUG) dbg('  → ok · Q=' + Q.length + ' · h=' + (S ? S.hours : '-') + ' · t=' + (S ? S.t : '-')); } catch (err) { console.error(err); dbg('  → ERREUR ' + err.message); toast('⚠️ Oups : ' + err.message); }
+  try { f(b.dataset, b); if (DEBUG) dbg('  → ok · Q=' + Q.length + ' · t=' + (S ? S.t : '-')); } catch (err) { console.error(err); dbg('  → ERREUR ' + err.message); toast('⚠️ Oups : ' + err.message); }
 });
 document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-a]')) { e.preventDefault(); e.target.click(); }
