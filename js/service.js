@@ -55,7 +55,7 @@ function svcApply(k, s, kind, g) {
   }
   const u = unitById(k); if (!u) return {c, rec, t: ''}; const R = rs(u); R.best3 = Math.max(R.best3 || 0, s); if (s > (R.rec.srv || 0)) { rec = (R.rec.srv || 0) > 0; R.rec.srv = s; }
   if (R.srv && R.srv.t === S.t) return {c, rec, t: 'Le service de ce mois-ci était déjà compté : celui-là, c’était pour la gloire.'};
-  R.srv = {s, t: S.t}; for (const p of teamOf(u)) if (p.v2 && !(p.off > 0)) { p.mood = clamp(p.mood + d / 9); p.rel = clamp((p.rel || 50) + (d > 0 ? 1.5 : 0)); for (const q in u.posts || {}) if (u.posts[q] === p.id) p.sk[q] = clamp(p.sk[q] + 1, 5, 99); }
+  R.srv = {s, t: S.t}; mapDuel(u, s); for (const p of teamOf(u)) if (p.v2 && !(p.off > 0)) { p.mood = clamp(p.mood + d / 9); p.rel = clamp((p.rel || 50) + (d > 0 ? 1.5 : 0)); for (const q in u.posts || {}) if (u.posts[q] === p.id) p.sk[q] = clamp(p.sk[q] + 1, 5, 99); }
   c.push(...E(null, {skill: s >= 45 ? 1 : 0, stress: 2})); c.push('🚶 ' + (d >= 0 ? '+' : '−') + NF1.format(Math.abs(d / 50 * 6)) + ' % clients'); if (Math.abs(d) >= 9) c.push('😊 équipe ' + (d > 0 ? '+' : '−') + Math.abs(Math.round(d / 9)));
   return {c, rec, t: 'Ça comptera sur les clients, la note et le moral du mois.'};
 }

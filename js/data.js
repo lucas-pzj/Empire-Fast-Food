@@ -382,7 +382,11 @@ const ACH = [
   ['casque','🕊️','Casque bleu','Réussir 5 médiations'],
   ['bougies','🎂','Jamais un oubli','Fêter 8 anniversaires'],
   ['mentor','🧑‍🏫','Passage de témoin','Organiser 5 parrainages'],
-  ['navette','🚚','Grand mouvement','Muter 5 personnes d’un resto à l’autre']
+  ['navette','🚚','Grand mouvement','Muter 5 personnes d’un resto à l’autre'],
+  ['ville1','📍','Ma ville','Dominer une première ville'],
+  ['ville8','🗺️','La moitié du pays','Dominer 8 villes de France'],
+  ['ville16','🏰','Roi de France','Dominer les 16 villes de France'],
+  ['siege','🛡️','On ne passe pas','Repousser l’attaque d’un rival']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

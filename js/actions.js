@@ -119,12 +119,12 @@ function kindOk(k) {
 }
 function openStep2() {
   return {e: '🏗️', cat: 'resto', title: 'Quel format ?', text: '<p class="mut">Prix indicatif pour une ville moyenne. Le loyer et les travaux varient selon la ville.</p>',
-    choices: KIND_ORDER.map(k => ({l: KINDS[k].e + ' ' + KINDS[k].n, s: `≈ ${fmt(KINDS[k].inv * S.eco.infl)} · jusqu’à ${nb(KINDS[k].cap)} clients/mois · ${KINDS[k].crew} équipiers`, dis: kindOk(k), f: () => { W.o.kind = k; return openStep3(); }})).concat([{l: 'Annuler'}])};
+    choices: KIND_ORDER.map(k => ({l: KINDS[k].e + ' ' + KINDS[k].n, s: `≈ ${fmt(KINDS[k].inv * S.eco.infl)} · jusqu’à ${nb(KINDS[k].cap)} clients/mois · ${KINDS[k].crew} équipiers`, dis: kindOk(k), f: () => { W.o.kind = k; return W.o.fix ? openStep4() : openStep3(); }})).concat([{l: 'Annuler'}])};
 }
 function openStep3() {
   const ch = citiesOf(W.o.ctry || S.ctry || 'fr').map(k => { const C = CITIES[k], n = S.co ? S.co.units.filter(u => u.city === k).length : 0;
     return {l: C.n + (n ? ' · ' + n + ' déjà' : ''), s: `Clientèle ${'●'.repeat(Math.round(C.p * 2.5))} · loyers ${'€'.repeat(Math.max(1, Math.round(C.r * 2)))} · coût ≈ ${fmt(unitCost(W.o.kind, k))}`, f: () => { W.o.city = k; return openStep4(); }}; });
-  return {e: '📍', cat: 'resto', title: 'Dans quelle ville ?', text: '', choices: ch.concat([{l: 'Annuler'}])};
+  const ct = W.o.ctry || S.ctry || 'fr'; return {e: '📍', cat: 'resto', title: 'Dans quelle ville ?', text: GEO[ct] && !S.story ? `<div class="mapw">${mapSvg(ct, 'mcity')}</div>${mapLeg(ct, citiesOf(ct).filter(c => cityInfo(c).mine).length)}<p class="mut sm">Touche une ville sur la carte, ou choisis dans la liste.</p>` : '', choices: ch.concat([{l: 'Annuler'}])};
 }
 function openStep4() {
   const ch = Object.keys(LOCS).map(k => { const L = LOCS[k];

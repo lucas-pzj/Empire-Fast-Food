@@ -38,6 +38,7 @@ function calcUnit(u, over) {
   if ((b.cc === 'tacos' || b.cc === 'kebab') && u.loc === 'etud') x *= 1.15;
   if ((b.cc === 'bowl' || b.cc === 'sandwich' || b.cc === 'smash') && (u.loc === 'centre' || u.loc === 'gare')) x *= 1.12;
   if (b.own && co.upg.appli) x *= 1.06;
+  x *= cityMod(u.city);
   const season = u.kind === 'truck' ? TRUCK_SEASON[S.m] : SEASON[S.m];
   const same = co.units.filter(v => v.city === u.city).length;
   const slots = Math.max(3, Math.round(C.p * 8));
@@ -333,7 +334,7 @@ function nextMonth() {
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
   ecoMonth(); rivalsMonth();
   const R = companyMonth();
-  careerMonth(); eduMonth(); personalMonth(); crimeMonth(); milieuMonth(); peopleMonth();
+  careerMonth(); eduMonth(); personalMonth(); crimeMonth(); milieuMonth(); peopleMonth(); mapMonth();
   if (S.m === 0) yearly();
   if (!S.over && !Q.some(m => m.big)) monthEvents();
   checkAch();

@@ -190,7 +190,7 @@ function newGame(o) {
   }
   // l'équipe de départ (persos récurrents)
   if (S.co) visit(S.co.units[0]);
-  S.flags.maj3 = 1; S.yearStart = netWorth();
+  S.flags.maj3 = S.flags.maj4 = 1; S.yearStart = netWorth();
   S.news = {d: dateStr(), t: 'Le marché du fast-food français pèse plus de 24 milliards d’euros. Il reste de la place pour un nouveau roi.'};
   S.hist.nw.push(Math.round(netWorth()));
   return S;

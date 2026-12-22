@@ -153,7 +153,7 @@ function navItems() {
 }
 function dockHtml() {
   return `<footer class="dock"><div class="row1"><div class="hrs ${S.cash < 0 ? 'neg' : ''}">${fmt(S.cash)} <small>${dateStr()}</small></div><button class="next" data-a="next" ${Q.length || S.over ? 'disabled' : ''}>Mois suivant ▶</button></div>
-<nav class="tabs" aria-label="Onglets">${navItems().map(([k, i, l]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}><i>${i}</i><span>${l}</span>${k === 'team' ? bdg(teamBadge()) : k === 'work' ? bdg(workBadge()) : ''}</button>`).join('')}</nav></footer>`;
+<nav class="tabs" aria-label="Onglets">${navItems().map(([k, i, l]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}><i>${i}</i><span>${l}</span>${k === 'team' ? bdg(teamBadge()) : k === 'work' ? bdg(workBadge()) : k === 'empire' ? bdg(mapBadge()) : ''}</button>`).join('')}</nav></footer>`;
 }
 
 // ---------- Onglet Accueil ----------
@@ -171,6 +171,7 @@ function alertsHtml() {
     if (S.job) { const n = decOpen('job'), T = jobTeam().filter(storyDue), c = chatUnread('job'); if (n) a.push(['mid', '⚖️ ' + n + ' chose' + (n > 1 ? 's' : '') + ' à trancher au boulot', 'work']); if (T.length) a.push(['mid', '❗ ' + first(T[0]) + (T.length > 1 ? ' et ' + (T.length - 1) + ' autre' + (T.length > 2 ? 's' : '') + ' veulent' : ' veut') + ' te parler', 't:gens']); else if (c) a.push(['mid', '💬 ' + c + ' message' + (c > 1 ? 's' : '') + ' dans le groupe', 't:chat']); }
     if (co) for (const u of co.units) if (lively(u)) { const n = unitBadge(u), b = brkN(u), T = teamOf(u).filter(storyDue); if (b) a.push(['bad', '💥 ' + b + ' panne' + (b > 1 ? 's' : '') + ' à ' + unitName(u), 'u:' + u.id + ':matos']); if (n > b) a.push(['mid', (T.length ? '❗ ' + first(T[0]) + ' veut te parler' : '👀 ' + (n - b) + ' chose' + (n - b > 1 ? 's' : '') + ' t’attend' + (n - b > 1 ? 'ent' : '')) + ' à ' + unitName(u), 'u:' + u.id + (T.length ? ':eq' : '')]); }
   }
+  if (mapBadge()) for (const c in S.map.atk) a.push(['bad', '⚔️ ' + RIVALS[S.map.atk[c].k].n + ' attaque ' + CITIES[c].n, 'empire']);
   if (co && co.cash < 0) a.push(['bad', '🏦 Trésorerie de ta boîte dans le rouge : ' + fmt(co.cash), 'work']);
   if (co) for (const u of co.units) { if (u.build > 0) continue; if (u.closed > 0) a.push(['bad', '🚫 ' + unitName(u) + ' est fermé (' + u.closed + ' mois)', 'u:' + u.id]); else if (u.clean < 45) a.push(['bad', '🧼 Propreté limite à ' + unitName(u), 'u:' + u.id + ':matos']); else if (u.last && u.last.ebe < 0) a.push(['mid', '📉 ' + unitName(u) + ' perd de l’argent', 'u:' + u.id]); else if (u.last && u.last.load > 1.05) a.push(['mid', '🔥 ' + unitName(u) + ' refuse des clients : renforce l’équipe', 'u:' + u.id + ':eq']); }
   if (S.health < 35) a.push(['bad', '❤️ Ta santé est fragile, lève le pied', 'vie']);
@@ -214,7 +215,7 @@ function tabWork() {
   const co = S.co, vu = viewU(); if (vu) return restoPage(vu);
   if (S.crime.prison > 0) h += card('🔒 En prison', `<p>Encore <b>${S.crime.prison} mois</b> derrière les barreaux. Ta boîte tourne sans toi : mieux vaut que chaque resto ait un directeur.</p>`);
   if (co && (co.units.length || co.brand)) {
-    if (co.units.length) h += card('🍔 Tes points de vente (' + co.units.length + ')', `<p class="lbl">Touche un resto pour entrer dedans.</p><div class="ulist">${co.units.map(unitCardHtml).join('')}</div><div class="acts top">${actBtn('ouvrir')}</div>`);
+    if (co.units.length) h += card('🍔 Tes points de vente (' + co.units.length + ')', `<p class="lbl">Touche un resto pour entrer dedans.</p><div class="ulist">${co.units.map(unitCardHtml).join('')}</div>${S.story ? '' : `<button class="alert ${mapBadge() ? 'bad' : 'mid'}" data-a="go" data-go="empire">🗺️ ${mapBadge() ? 'Un rival attaque une de tes villes' : 'La carte de tes villes'}<span>›</span></button>`}<div class="acts top">${actBtn('ouvrir')}</div>`);
     else h += card('🏗️ Premier point de vente', '<p>Ta marque existe, il lui faut un toit.</p>' + acts(['ouvrir']));
     const L = co.last;
     h += card('🏢 Ta boîte', `<div class="kpis">${kpi('Trésorerie', fmt(co.cash), co.cash < 0 ? 'bad' : '')}${kpi('Dettes', fmt(debtTotal()))}${kpi('CA du mois', L ? fmt(L.ca) : '—')}${kpi('Bénéfice', L ? sfmt(L.profit) : '—', L ? (L.profit >= 0 ? 'good' : 'bad') : '')}</div>` +
@@ -246,6 +247,7 @@ function tabEmpire() {
   let h = '';
   const ec = S.ectry || S.ctry || 'fr', rk = rankingList(ec), mx = Math.max(1, ...rk.map(r => r.u));
   h += `<div class="seg ctry">${Object.keys(ALLC).map(k => `<button data-a="ectry" data-k="${k}" class="${k === ec ? 'on' : ''}" aria-label="${ALLC[k].n}">${ALLC[k].e}</button>`).join('')}</div>`;
+  if (GEO[ec]) h += mapCard(ec);
   h += card('🏆 Les géants du burger : ' + ALLC[ec].n, (rk.length ? '' : '<p class="mut">Aucune grande chaîne de burger locale : le terrain est libre, seuls les géants mondiaux sont là.</p>') + rk.map((r, i) => `<div class="rk ${r.me ? 'me' : ''}"><span>${i + 1}</span><span><b>${esc(r.n)}</b><i><b style="width:${Math.max(1, r.u / mx * 100)}%"></b></i></span><em>${nb(r.u)}</em></div>`).join('') + '<p class="mut sm">Nombre de restos dans le pays (estimations pour le jeu).' + (ec !== 'fr' && S.co && S.co.intl[ec] ? ' Concurrence locale : tes restos y font ' + Math.round((S.co.intl[ec].f || 1) * 100) + ' % de leur potentiel.' : '') + '</p>');
   const co = S.co;
   if (co && (co.units.length || co.brand)) {
@@ -314,6 +316,7 @@ const GUIDE = [
   ['🔥', 'Coup de feu', 'Une minute de rush à jouer au doigt. Un seul compte par mois et par resto, les autres sont pour le record. Un resto que tu ne joues pas n’est pas puni.'],
   ['📦', 'Stocks', 'La prévision du mois dit de quoi tu vas manquer. Commande juste, ou laisse la commande type.'],
   ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Nouveaux produits, campagnes de pub et bonnes notes la font grimper.'],
+  ['🗺️', 'La carte', 'Chaque ville prend la couleur de celui qui y sert le plus de monde. Touche une ville pour voir ce qu’il te manque et y ouvrir un resto. Une ville à toi remplit mieux tes restos, mais les rivaux contre-attaquent.'],
   ['👑', 'Empire', 'Réseau de franchise, international, rachat des concurrents en bourse, introduction en bourse : vise la place de McDonald’s.'],
   ['🕶️', 'Magouilles', 'Petites combines, ou le vrai milieu : trafic, racket, blanchiment, gangs et quartiers. L’enquête avance dans l’ombre, puis c’est le procès et la prison. Tu peux tout couper ou te ranger quand tu veux.'],
   ['🧬', 'Héritage', 'À ta mort ou à ta retraite, un de tes enfants peut reprendre l’empire.']
@@ -377,7 +380,7 @@ function render(keepModal) {
   wake(); const tabs = navItems().map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
   const body = {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus}[S.tab]();
   app.innerHTML = `<div class="scroller">${vu ? unitHeader(vu) : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + dockHtml();
-  typo(app); const vi = $('#app svg.inside'); if (vi && vi.addEventListener) vi.addEventListener('click', () => {});   // sans écouteur direct, l'iPhone n'envoie pas de clic sur un dessin
+  typo(app); tapFix(app);
   scroller().scrollTop = y;
   if (!keepModal) showModal();
 }
@@ -388,8 +391,10 @@ function typo(el) { if (!el || !document.createTreeWalker) return; const w = doc
 // met en route les nouveautés sur une partie commencée avant
 function wake() {
   if (S.job && !S.job.v2) jobInit(); S.recs = S.recs || {};
-  if (!S.flags.maj3) { S.flags.maj3 = 1; if (S.t > 0 && !Q.length) Q.push(majModal()); }
+  if (!S.flags.maj3) { S.flags.maj3 = S.flags.maj4 = 1; if (S.t > 0 && !Q.length) Q.push(majModal()); }
+  if (!S.flags.maj4) { S.flags.maj4 = 1; if (S.t > 0 && !Q.length && !S.story) Q.push(maj4Modal()); }
 }
+const maj4Modal = () => ({e: '🗺️', cat: 'sys', title: 'La carte est là', text: '<p>Dans l’onglet Empire, tu as maintenant une vraie carte. Tes restos sont des points, et chaque ville prend la couleur de celui qui la tient.</p><ul class="maj"><li><b>Touche une ville</b> pour voir qui domine, ce qu’il te manque, et ouvrir un resto directement dedans.</li><li><b>Une ville à toi</b> remplit mieux tes restos : +5 % de clients.</li><li><b>Tes rivaux contre-attaquent</b> : à toi de riposter.</li></ul>', choices: [{l: '🗺️ Voir la carte', f: () => { S.tab = 'empire'; S.rv = null; toTop(); return null; }}, {l: 'Plus tard'}]});
 function majModal() {
   const u = S.co && S.co.units.find(x => !(x.build > 0)), ch = [];
   if (u) ch.push({l: '🍔 Entrer dans mon resto', s: unitName(u), f: () => { openUnit(u.id); return null; }});
@@ -400,7 +405,7 @@ function showModal() {
   const el = $('#modal'), m = Q[0];
   if (!m) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('lock'); return; }
   el.hidden = false; document.body.classList.add('lock');
-  el.innerHTML = `<div class="sheet ${m.wide ? 'wide' : ''} cat-${m.cat || 'sys'}" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sh-head"><span class="badge">${m.e || '🍔'}</span><h2 id="mt">${esc(m.title).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')}</h2>${Q.length > 1 ? `<em>+${Q.length - 1}</em>` : ''}</div><div class="sh-body">${m.text || ''}</div><div class="choices">${(m.choices || [{l: 'OK'}]).map((c, i) => `<button data-a="ch" data-i="${i}" ${c.dis ? 'disabled' : ''}><b>${c.raw ? c.l : esc(c.l)}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}${c.dis && String(c.dis).trim() ? `<small class="why">${esc(c.dis)}</small>` : ''}</button>`).join('')}</div></div>`; typo(el);
+  el.innerHTML = `<div class="sheet ${m.wide ? 'wide' : ''} cat-${m.cat || 'sys'}" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="sh-head"><span class="badge">${m.e || '🍔'}</span><h2 id="mt">${esc(m.title).replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')}</h2>${Q.length > 1 ? `<em>+${Q.length - 1}</em>` : ''}</div><div class="sh-body">${m.text || ''}</div><div class="choices">${(m.choices || [{l: 'OK'}]).map((c, i) => `<button data-a="ch" data-i="${i}" ${c.dis ? 'disabled' : ''}><b>${c.raw ? c.l : esc(c.l)}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}${c.dis && String(c.dis).trim() ? `<small class="why">${esc(c.dis)}</small>` : ''}</button>`).join('')}</div></div>`; typo(el); tapFix(el);
 }
 let MODAL_SCROLL = 0;
 function refreshModal() { const sh = $('#modal .sheet'); MODAL_SCROLL = sh ? sh.scrollTop : 0; showModal(); const sh2 = $('#modal .sheet'); if (sh2) sh2.scrollTop = MODAL_SCROLL; }
@@ -410,6 +415,8 @@ function toast(t) {
   while (box.children.length > 2) box.firstChild.remove();
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 2800);
 }
+// sans écouteur direct, l'iPhone n'envoie pas de clic sur un dessin
+function tapFix(el) { if (el && el.querySelectorAll) el.querySelectorAll('svg.inside,svg.tapm').forEach(s => s.addEventListener && s.addEventListener('click', () => {})); }
 function flushNotes() { const n = NOTES.splice(0); n.forEach(toast); }
 function handleResult(r) {
   if (r == null) return;
@@ -439,7 +446,7 @@ const H = {
   uback: () => { S.rv = null; render(); toTop(); },
   mgr: d => open1(personModal(d.id)),
   son: d => { sonSet(+d.v === 1); render(); },
-  ...LIVE_H(),
+  ...LIVE_H(), ...MAP_H,
   stake: d => { Q.unshift(stakeModal(d.id)); showModal(); },
   upg: d => { const r = buyUpg(d.id); toast(r); save(); render(); },
   ch: d => choose(+d.i),
