@@ -380,7 +380,9 @@ const ACH = [
   ['acharne','⏱️','Accro au rush','Jouer 25 services en direct'],
   ['curieux','❓','Accueil universel','T’occuper de 10 visiteurs surprises'],
   ['casque','🕊️','Casque bleu','Réussir 5 médiations'],
-  ['bougies','🎂','Jamais un oubli','Fêter 8 anniversaires']
+  ['bougies','🎂','Jamais un oubli','Fêter 8 anniversaires'],
+  ['mentor','🧑‍🏫','Passage de témoin','Organiser 5 parrainages'],
+  ['navette','🚚','Grand mouvement','Muter 5 personnes d’un resto à l’autre']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

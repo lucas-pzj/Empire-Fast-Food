@@ -90,7 +90,7 @@ function crewMonth(u, L) {
     storyMonth(p); if (!p.fl.fault && !(p.fl.calm > S.t) && chance({pause: 0.14, gratteur: 0.1, gaffeur: 0.1, drama: 0.07}[p.trait] || 0.03)) p.fl.fault = 1;
     if (p.trial > 0 && --p.trial === 0) { if (S.t - (u.seen || 0) <= 3) pushModal(trialModal2(p)); }
   }
-  driftBonds(T); const act = S.t - (u.seen || -9) <= 2 && !JAILED();
+  mentMonth(u, T); driftBonds(T); const act = S.t - (u.seen || -9) <= 2 && !JAILED();
   if (act) { chatNew(u.id, T, true); if (chance(0.5)) chatNew(u.id, T, true); const q = T.find(p => p.mood < 20 && !(p.off > 0) && (p.loyal || 50) < 46 && chance(0.3)); if (q && !Q.some(m => m.id === 'crewquit')) pushModal(quitModal(q, u)); }
   else { const q = T.find(p => p.mood < 14 && chance(0.12)); if (q) { leaveTeam(q, 'contact', u); note('🚪 ' + first(q) + ' a quitté ' + unitName(u) + '.'); } }
   if (teamOf(u).length < 2) { const n = freshPerson('crew', {unit: u.id}, teamOf(u)); joinBonds(n, teamOf(u)); } fixPosts(u);

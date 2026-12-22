@@ -64,3 +64,45 @@ EVENTS.push({id: 't_clash', w: 2.2, cd: 9, c: () => clashPairs().length > 0, m: 
     J ? {l: 'Appeler le manager', f: () => { E(a, {rel: -7}); E(b, {rel: -7}); return ok('Le manager règle ça en deux phrases. Eux ne te parlent plus.', {rel: 5, perf: 2}); }} : {l: 'Les mettre sur deux horaires différents', s: 'Radical, mais efficace', f: () => { setBond(a, b, 18); a.mood = clamp(a.mood - 4); b.mood = clamp(b.mood - 4); if (u) u.morale = clamp(u.morale - 1); return 'Ils se croisent à 15 h, dans le silence. Ça marche.'; }},
     {l: 'Encourager les paris', s: 'Mauvaise idée. Très drôle, mais mauvaise.', f: () => { setBond(a, b, -14); if (u) { u.boost += 0.03; u.R = clamp(u.R - 0.03, 1, 5); } else popAdd(4); return ok('Trois contre un sur ' + first(chance(0.5) ? a : b) + '. La vidéo tourne. L’ambiance aussi. Au vinaigre.', {happy: 4}); }}]}; }});
 function clashPairs() { const out = [], add = T => { for (const x of bondPairs(T)) if (x.v < -45 && x.a.v2 && x.b.v2 && !(x.a.off > 0) && !(x.b.off > 0)) out.push(x); }; if (S.job && isEmp()) add(jobTeam()); if (S.co && isBoss()) for (const u of S.co.units) if (u.live && S.t - (u.seen == null ? -9 : u.seen) <= 2) add(teamOf(u)); return out; }
+
+// ---------- Muter quelqu'un dans un autre de tes restos ----------
+function moveModal(p) {
+  const u = unitById(p.unit), L = S.co.units.filter(x => x !== u && !(x.build > 0)).sort((a, b) => (u && b.city === u.city ? 1 : 0) - (u && a.city === u.city ? 1 : 0)), foe = teammates(p).find(q => bondOf(p, q) < -35);
+  return {e: '🚚', cat: 'team', title: 'Muter ' + first(p), text: bub(p, Gh(p, foe ? '« Partir d’ici ? Loin de {2} ? Continue, ça m’intéresse. »' : pick(['« Ailleurs ? C’est loin ? Il y a une machine à café ? »', '« Me muter ? J’ai fait un truc ? Ou c’est une promotion bizarre ? »', '« Change-moi de resto si tu veux, mais pas de tablier. J’y tiens. »']), foe)) + `<p class="mut sm">Une bonne recrue peut remonter toute une équipe. Mais ses potes, ici, vont faire la tête.</p>`,
+    choices: L.slice(0, 10).map(x => { const far = !u || x.city !== u.city, c = far ? inf(700) : 0; return {l: unitName(x), s: far ? 'Autre ville · déménagement : ' + fmt(c) : 'Même ville', dis: teamOf(x).length >= headsMax(x) ? 'Équipe au complet' : S.co.cash < c ? 'Trésorerie insuffisante' : false, f: () => {
+      useP('move', p); const will = 0.45 + (relOf(p) - 40) / 110 + (foe ? 0.35 : 0) + (p.hob === 'voyage' ? 0.2 : 0) + (p.sit === 'neuf' ? 0.12 : 0) - (far ? 0.18 + (['solo', 'etud', 'darons'].includes(p.sit) ? 0.22 : 0) : 0);
+      if (chance(clamp(will, 0.08, 0.96))) return moveDo(p, x, c, far, foe);
+      const pr = inf(600); return scn(p, far ? '« J’ai ma vie ici. Mes potes, mon bus, ma boulangère qui connaît mon prénom. »' : '« Franchement ? Je suis bien, ici. Je préfère pas. »', [
+        opt(p, 'Ajouter une prime', fmt(pr), () => S.co.cash < c + pr ? 'La trésorerie ne suit pas.' : moveDo(p, x, c + pr, far, null, 'prime')),
+        opt(p, '« Ce n’est pas une question. »', 'Ça va laisser des traces', () => moveDo(p, x, c, far, null, 'force')),
+        {l: 'Laisser tomber', f: () => talkEnd(p, '« Oublie, tu restes. »', Gh(p, '[Il/Elle] respire. « Merci de m’avoir écouté[/e]. »'), chips(E(p, {rel: 3, mood: 2})))}]);
+    }}; }).concat([{l: 'Annuler', f: () => personModal(p.id)}])};
+}
+function moveDo(p, x, c, far, foe, how) {
+  const u = unitById(p.unit), sad = []; S.co.cash -= c;
+  for (const q of teammates(p)) if (q.v2 && bondOf(p, q) > 40) { q.mood = clamp(q.mood - 6); remember(q, 'Tu as muté ' + first(p) + ', qui comptait pour ' + (q.g === 'f' ? 'elle' : 'lui'), -5); sad.push(q); }
+  leaveTeamSoft(p); p.unit = x.id; p.fl.mov = S.t; p.fl.men = null; if (u && u.posts) fixPosts(u);
+  if (x.live) { const T = teamOf(x); joinBonds(p, T); uniq(T, p); x.posts = autoPosts(postsOf(x), T); fixPosts(x); }
+  logm('🚚 ' + p.n + ' rejoint ' + unitName(x)); S.flags.moves = (S.flags.moves || 0) + 1; if (S.flags.moves >= 5) ach('navette');
+  const t = how === 'force' ? '« Ok. » Un tout petit « ok ». Le casier est vidé en quatre minutes.' : how === 'prime' ? '« Bon. À ce prix-là, je veux bien changer de boulangère. »' : foe ? '« Je fais mon sac. » Il était déjà fait.' : far ? '« Une nouvelle ville… Allez. On y va. » [Il/Elle] a déjà choisi sa place dans le train.' : pick(['« Tant qu’il y a des gens sympas et une bonne friteuse, je te suis. »', '« Nouveau resto, nouvelle vie. Même tablier. »']);
+  return talkEnd(p, '', Gh(p, t) + (sad.length ? '</p><p class="mut sm">' + esc(sad.slice(0, 2).map(first).join(' et ')) + (sad.length > 1 ? ' font' : ' fait') + ' la tête.' : ''), chips(E(p, how === 'force' ? {rel: -13, mood: -15, loyal: -12, mem: 'Tu l’as muté[/e] de force', mv: -9} : how === 'prime' ? {rel: 2, mood: 4, mem: 'Tu l’as muté[/e], avec une prime'} : {rel: foe ? 8 : 3, mood: foe ? 12 : 3, loyal: 4, mem: foe ? 'Tu l’as sorti[/e] d’une mauvaise ambiance' : 'Tu lui as confié un nouveau resto'})));
+}
+// ---------- Parrainage : les bons forment les nouveaux ----------
+function mentList(p) { const u = unitById(p.unit), P = u ? postsOf(u) : ['grill'], k = P.reduce((a, q) => p.sk[q] > p.sk[a] ? q : a, P[0]); return {k, T: teammates(p).filter(q => q.v2 && q.role === 'crew' && p.sk[k] - q.sk[k] >= 10 && !teammates(p).some(z => z.fl && z.fl.men && z.fl.men.id === q.id))}; }
+function mentModal(p) {
+  const {k, T} = mentList(p), N = POSTS[k].n.toLowerCase();
+  return {e: '🧑‍🏫', cat: 'team', title: first(p) + ' devient ' + (p.g === 'f' ? 'marraine' : 'parrain'), text: bub(p, Gh(p, TR(p).k === 'timide' ? '« Moi ? Apprendre à quelqu’un ? … Je peux essayer. »' : pick(['« Donne-moi quelqu’un. Je te rends un[/e] pro. »', '« La base, c’est le regard. Et ne pas se brûler. Surtout ne pas se brûler. »']))) + `<p class="mut sm">Pendant quatre mois, son élève progresse vite (${esc(N)}) et ils se rapprochent. C’est un peu fatigant pour ${p.g === 'f' ? 'elle' : 'lui'}.</p>`,
+    choices: T.sort((a, b) => a.sk[k] - b.sk[k]).slice(0, 6).map(q => ({l: first(q), s: POSTS[k].e + ' ' + POSTS[k].n + ' : ' + Math.round(q.sk[k]) + ' (contre ' + Math.round(p.sk[k]) + ')' + (bondOf(p, q) < -30 ? ' · ils ne s’aiment pas' : ''), f: () => { p.fl.men = {id: q.id, k, t: 4}; S.flags.ment = (S.flags.ment || 0) + 1; if (S.flags.ment >= 5) ach('mentor'); remember(q, 'Tu lui as trouvé ' + (p.g === 'f' ? 'une marraine' : 'un parrain') + ' : ' + first(p), 5); q.mood = clamp(q.mood + 4);
+      return talkEnd(p, '', esc(G(p, bondOf(p, q) < -30 ? '« {2} ? Tu me détestes, c’est ça ? » Premier cours demain, 9 h. Ambiance.' : pick(['{2} a déjà sorti un carnet. {p} a déjà sorti un sifflet.', 'Première leçon : comment tenir la spatule. Deuxième leçon : comment la retrouver.', '{p} et {2} se serrent la main. Très fort. Trop fort.']), q)), chips(E(p, {rel: 3, loyal: 5, mood: 4, mem: 'Tu lui as confié la formation de ' + first(q)}))); }})).concat([{l: 'Annuler', f: () => personModal(p.id)}])};
+}
+function mentMonth(u, T) {
+  for (const p of T) {
+    const m = p.fl && p.fl.men; if (!m) continue; const q = T.find(x => x.id === m.id); if (!q || !(m.t > 0)) { p.fl.men = null; continue; } if (p.off > 0 || q.off > 0) continue;
+    m.t--; q.sk[m.k] = clamp(q.sk[m.k] + clamp((p.sk[m.k] - q.sk[m.k]) * 0.16, 1, 7), 5, 99); setBond(p, q, bondOf(p, q) < -30 ? 12 : 7); p.nrj = clamp(p.nrj - 3);
+    if (m.t <= 0) { p.fl.men = null; if (S.t - (u.seen || -9) <= 3) note('🧑‍🏫 ' + first(q) + ' n’a plus besoin de ' + first(p) + ' : ' + POSTS[m.k].n.toLowerCase() + ' à ' + Math.round(q.sk[m.k]) + '.'); }
+  }
+}
+function mentHtml(p) {
+  if (p.role !== 'crew') return ''; const m = p.fl && p.fl.men, q = m && PP(m.id), y = teammates(p).find(x => x.fl && x.fl.men && x.fl.men.id === p.id);
+  return (q ? `<p class="sm">🧑‍🏫 Forme <b>${esc(first(q))}</b> (${esc(POSTS[m.k].n.toLowerCase())}), encore ${m.t} mois</p>` : '') + (y ? `<p class="sm">🎒 ${p.g === 'f' ? 'Formée' : 'Formé'} par <b>${esc(first(y))}</b> (${esc(POSTS[y.fl.men.k].n.toLowerCase())}), encore ${y.fl.men.t} mois</p>` : '');
+}

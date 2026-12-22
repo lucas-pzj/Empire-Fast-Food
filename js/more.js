@@ -25,7 +25,7 @@ Object.assign(JDEC, {
     ['Obéir', '', {a: 'Un enfant a compté. À voix haute. Devant tout le monde.', boss: 5, pop: -3, rep: -1}],
     ['Remplir comme avant', '', {a: 'Les clients te sourient. Les stocks, un peu moins.', boss: -4, rep: 1, pop: 5}],
     ['Proposer des cornets plus petits', '', {a: '« Mais… c’est du génie. » Il te vole l’idée en réunion.', boss: 6, skill: 1, happy: -2}]]},
-  souris: {x: '🐭 Tu as vu une souris. Le manager dit que c’était « une ombre ». L’ombre mange un cheddar.', o: [
+  souris: {x: '🐭 Tu as vu une souris. Le manager dit que c’était « une ombre ». L’ombre mange du cheddar.', o: [
     ['Prendre une photo et insister', '', {a: 'Dératisation le lendemain. Le manager t’en veut deux jours, puis te remercie.', boss: -3, rep: 2, skill: 1}],
     ['Monter un piège avec {p}', '', {a: 'Trois heures, un carton, une ficelle. La souris a mangé la ficelle.', rel: 7, happy: 5}],
     ['L’appeler Chantal et ne rien dire', '', {a: 'Chantal a eu des petits.', pop: 3, happy: 3, stress: 3}]]},

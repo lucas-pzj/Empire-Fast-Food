@@ -53,14 +53,16 @@ ${awning(78, 80, 130, 6, c1, c2)}
 <circle cx="304" cy="112" r="22" fill="${c2}"/><text x="304" y="121" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="24" fill="${c1}">${esc((raw || '?').charAt(0).toUpperCase())}</text>`;
   },
   drive(c1, c2, nm, raw, me) {
-    const short = raw.split(/[\s']/)[0] || raw, sn = esc(short.slice(0, 10));
+    // le panneau du drive : une ligne si ça tient, sinon deux
+    const w = raw.split(' ').filter(Boolean); let l1 = [raw]; if (raw.length > 10 && w.length > 1) { let m = 99; for (let i = 1; i < w.length; i++) { const x = [w.slice(0, i).join(' '), w.slice(i).join(' ')], n = Math.max(x[0].length, x[1].length); if (n < m) { m = n; l1 = x; } } }
+    const sg = l1.length > 1 ? signText(326, 37, 70, esc(l1[0]), l1[0], 16, c2) + signText(326, 55, 70, esc(l1[1]), l1[1], 16, c2) : signText(326, 46, 70, esc(l1[0]), l1[0], 20, c2);
     return `<ellipse cx="122" cy="163" rx="106" ry="6" fill="rgba(0,0,0,.16)"/>
 <rect x="24" y="80" width="190" height="80" fill="var(--wall)"/><rect x="24" y="80" width="14" height="80" fill="rgba(0,0,0,.08)"/><rect x="18" y="66" width="202" height="16" rx="4" fill="${c1}"/>
 <rect x="40" y="94" width="52" height="42" rx="3" fill="var(--win)"/><rect x="100" y="94" width="52" height="42" rx="3" fill="var(--win)"/>${me ? person(66, 0, c1).replace('class="pp"', 'class="me"').replace(/y="139"/, 'y="114"').replace(/cy="133"/, 'cy="108"').replace(/y="126"/, 'y="101"').replace(/y="153"/g, 'y="400"') : ''}
 ${awning(36, 86, 120, 6, c1, c2)}
 <rect x="162" y="104" width="42" height="56" rx="3" fill="${c1}"/><rect x="167" y="110" width="32" height="26" rx="2" fill="var(--win)" opacity=".85"/>
 <rect x="210" y="104" width="10" height="28" rx="2" fill="var(--win)"/>
-<rect x="322" y="40" width="8" height="122" fill="#6e6e6e"/><rect x="284" y="16" width="84" height="46" rx="12" fill="${c1}" stroke="${c2}" stroke-width="3"/>${signText(326, 46, 70, sn, short, 20, c2)}
+<rect x="322" y="40" width="8" height="122" fill="#6e6e6e"/><rect x="284" y="16" width="84" height="46" rx="12" fill="${c1}" stroke="${c2}" stroke-width="3"/>${sg}
 <rect x="244" y="122" width="28" height="36" rx="3" fill="#2a1610"/><rect x="248" y="128" width="20" height="3" fill="${c2}"/><rect x="248" y="135" width="20" height="3" fill="#fff" opacity=".6"/><rect x="248" y="142" width="14" height="3" fill="#fff" opacity=".6"/><rect x="256" y="158" width="4" height="4" fill="#6e6e6e"/>
 <g class="car"><rect x="0" y="174" width="44" height="16" rx="6" fill="${c2}"/><rect x="8" y="166" width="26" height="12" rx="5" fill="${c2}"/><rect x="12" y="168" width="18" height="7" rx="2" fill="var(--win)"/><circle cx="10" cy="191" r="5" fill="#1d1d1d"/><circle cx="34" cy="191" r="5" fill="#1d1d1d"/></g>
 <g class="car c2"><rect x="0" y="174" width="44" height="16" rx="6" fill="#3b82c4"/><rect x="8" y="166" width="26" height="12" rx="5" fill="#3b82c4"/><rect x="12" y="168" width="18" height="7" rx="2" fill="var(--win)"/><circle cx="10" cy="191" r="5" fill="#1d1d1d"/><circle cx="34" cy="191" r="5" fill="#1d1d1d"/></g>`;
@@ -300,6 +302,7 @@ function tabPlus() {
   h += card('🏆 Succès (' + got + '/' + ACH.length + ')', `<div class="achs">${ACH.map(a => `<div class="achv ${S.ach[a[0]] ? 'on' : ''}"><b>${a[1]} ${esc(a[2])}</b><small>${esc(a[3])}</small></div>`).join('')}</div>`);
   h += card('📜 Chronique', S.log.slice(0, 40).map(l => `<div class="logl"><span>${esc(l.d)}</span>${esc(l.t)}</div>`).join('') || '<p class="mut">Rien encore.</p>');
   h += card('❓ Comment jouer', GUIDE.map(g => `<div class="pp-row"><span class="fc">${g[0]}</span><span><b>${g[1]}</b><small>${g[2]}</small></span></div>`).join(''));
+  h += card('🔊 Sons', `<div class="seg">${[[1, 'Avec les sons'], [0, 'Sans']].map(([v, l]) => `<button data-a="son" data-v="${v}" class="${SON.on === !!v ? 'on' : ''}">${l}</button>`).join('')}</div><p class="mut sm">Pendant le service en direct. Ils se mélangent à ta musique.</p>`);
   h += `<div class="share"><claude-share></claude-share></div>`;
   return h;
 }
@@ -435,6 +438,7 @@ const H = {
   unit: d => { if (openUnit(d.id)) { save(); render(); toTop(); } },
   uback: () => { S.rv = null; render(); toTop(); },
   mgr: d => open1(personModal(d.id)),
+  son: d => { sonSet(+d.v === 1); render(); },
   ...LIVE_H(),
   stake: d => { Q.unshift(stakeModal(d.id)); showModal(); },
   upg: d => { const r = buyUpg(d.id); toast(r); save(); render(); },

@@ -73,7 +73,7 @@ function personHtml(p) {
     `<div class="gauge"><span>❤️ ${relW(relOf(p))}</span><i><b style="width:${clamp(relOf(p))}%;background:${relOf(p) >= 60 ? 'var(--good)' : relOf(p) < 35 ? 'var(--bad)' : 'var(--mus)'}"></b></i><em>${Math.round(relOf(p))}</em></div>` +
     (p.role === 'contact' && !p.v2 ? '' : `<div class="gauge"><span>😊 ${cap1(moodW(p))}</span><i><b style="width:${clamp(p.mood)}%;background:${p.mood >= 60 ? 'var(--good)' : p.mood < 35 ? 'var(--bad)' : 'var(--mus)'}"></b></i><em>${Math.round(p.mood)}</em></div><div class="gauge"><span>⚡ Énergie</span><i><b style="width:${clamp(p.nrj)}%;background:${p.nrj >= 55 ? 'var(--good)' : p.nrj < 28 ? 'var(--bad)' : 'var(--mus)'}"></b></i><em>${Math.round(p.nrj)}</em></div>`) +
     (B || isMate(p) ? `<div class="skl">${(B ? postsOf(unitById(p.unit) || {kind: 'resto'}) : jobPosts()).map(k => `<span title="${POSTS[k].n}"><i>${POSTS[k].e}</i><b style="height:${Math.round(clamp(p.sk[k]))}%"></b><em>${Math.round(p.sk[k])}</em></span>`).join('')}</div>` : '') +
-    knownHint(p) + (p.warn ? `<p class="bad sm">⚠️ ${p.warn} avertissement${p.warn > 1 ? 's' : ''}</p>` : '') +
+    mentHtml(p) + knownHint(p) + (p.warn ? `<p class="bad sm">⚠️ ${p.warn} avertissement${p.warn > 1 ? 's' : ''}</p>` : '') +
     (p.mem && p.mem.length ? `<details class="det"><summary>🧠 Ce qu’${p.g === 'f' ? 'elle' : 'il'} n’a pas oublié</summary>${p.mem.map(m => `<div class="logl"><span>${agoTxt(m.t)}</span>${m.v >= 0 ? '💚' : '💔'} ${esc(m.x)}</div>`).join('')}</details>` : '');
 }
 function agoTxt(t) { const d = S.t - t; return d <= 0 ? 'ce mois-ci' : d === 1 ? 'le mois dernier' : d < 12 ? 'il y a ' + d + ' mois' : 'il y a ' + Math.floor(d / 12) + ' an' + (d >= 24 ? 's' : ''); }
@@ -94,9 +94,12 @@ function personBtns(p) {
   }
   if (H) { a.push(['report', '📈', 'Parler de tes résultats', U('report')]); a.push(['idea', '💡', 'Proposer une idée', U('idea')]); a.push(['favor', '🗓️', 'Demander un aménagement', U('favor') || (r < 50 ? 'Ce n’est pas le moment' : false)]); }
   if (B) {
+    a.push(['drink', '🍻', 'Boire un verre', U('drink') || (r < 40 ? 'Vous n’êtes pas assez proches' : S.cash < 20 ? 'Il te faut 20 €' : false)]);
     a.push(['praise', '👏', 'Féliciter', U('praise')], ['scold', '😤', 'Recadrer', U('scold')], ['train', '🎓', 'Former', U('train') || (p.nrj < 20 ? 'Trop fatigué' : S.co.cash < 300 ? 'Trésorerie insuffisante' : false)], ['money', '💶', 'Prime ou augmentation', U('money')]);
     a.push(['promo', '⬆️', 'Faire monter en grade', p.grade >= 4 ? 'Déjà tout en haut' : p.trial ? 'Encore à l’essai' : promoWhy(p) || false], ['rest', '🏖️', 'Offrir un congé', off || (S.t - (p.fl.rest || -99) < 6 ? 'Déjà parti il y a peu' : false)]);
     if (p.grade >= 3 && S.co.units.some(x => !x.mgr)) a.push(['lead', '🧑‍💼', 'Nommer directeur', r < 45 ? 'Ne te fait pas assez confiance' : false]);
+    a.push(['ment', '🧑‍🏫', p.g === 'f' ? 'Marraine' : 'Parrain', off || (p.fl.men ? 'Forme déjà quelqu’un' : p.trial ? 'Encore à l’essai' : !mentList(p).T.length ? 'Personne à qui apprendre' : false)]);
+    if (S.co.units.length > 1) a.push(['move', '🚚', 'Muter ailleurs', U('move') || (p.trial ? 'Encore à l’essai' : S.t - (p.fl.mov == null ? -99 : p.fl.mov) < 6 ? 'Vient déjà de bouger' : false)]);
     a.push(['warn', '⚠️', 'Avertissement', U('warn')], ['fire', '📦', 'Se séparer', false]);
   }
   if (p.role === 'mgr') { a.push(['praise', '👏', 'Féliciter', U('praise')]); if (u) a.push(['focus', '🎯', 'Fixer une priorité', false]); a.push(['contract', '🗂️', 'Contrat et affectation', false]); }
@@ -134,6 +137,7 @@ function drinkModal(p) {
   return {e: '🍻', cat: 'life', title: 'Un verre avec ' + first(p), text: `<div class="narr">${face(p, 60)}<p>${Gh(p, t)}</p></div>` + (nx ? `<p class="mut sm">💡 Au fil de la soirée, tu apprends : ${esc(nx === 'dream' ? 'son rêve, c’est ' + DREAMS[p.dream].n : nx === 'hob' ? 'sa passion, c’est ' + HOBS[p.hob].n : first(p) + ' ' + SITS[p.sit].n)}.</p>` : ''), choices: o.map(([l, ef, a]) => ({l: G(p, l), f: () => {
     if (!ef) { const w = chance(0.5); ef = w ? {rel: 9, mood: 5, happy: 4, stress: -3} : {rel: 8, mood: 10, stress: 3}; a = w ? 'Triple 20. {p} découvre la plonge.' : 'Ta fléchette est dans le plafond. Bonne plonge.'; }
     ef.stress = (ef.stress || 0) - 3; const c = chips(E(p, Object.assign({mem: 'Une soirée mémorable avec toi'}, ef)));
+    if (p.role === 'crew') { const q = teammates(p).find(x => x.v2 && relOf(x) < 55 && chance(0.3)); if (q) { q.mood = clamp(q.mood - 5); a += ' Le lendemain, ' + first(q) + ' lâche un « chouchou » entre ses dents.'; } }
     const best = relOf(p) >= 84 && !S.bff && p.role !== 'crew';
     return talkEnd(p, '', Gh(p, a), c, best ? [{l: '« T’es officiellement [mon meilleur pote/ma meilleure pote]. »'.replace(/\[([^\/]*)\/([^\]]*)\]/, p.g === 'f' ? '$2' : '$1'), f: () => { S.bff = p.id; ach('bff'); logm('🫶 ' + p.n + ' devient ton meilleur ami'); remember(p, 'Meilleurs potes, officiellement', 12); return talkEnd(p, '', Gh(p, '« Enfin ! J’attendais que tu le dises. » Accolade. Longue.'), chips(E(p, {mood: 12, happy: 10, stress: -8}))); }}, {l: 'Rentrer dormir', f: () => null}] : [{l: 'Rentrer dormir', f: () => null}]); }}))};
 }
@@ -177,6 +181,7 @@ function personAct(id, k, v) {
     opt(p, '« Finir à 22 h ce mois-ci. »', 'Stress −', () => { useP('favor', p); return chance(0.4 + (S.job.rel - 45) / 80) ? R({rel: -3, stress: -10, happy: 3, pop: -2}, '« Bon. Mais juste ce mois-ci. » Les autres l’ont vu passer.') : R({rel: -4}, '« Tout le monde veut finir à 22 h. »'); }),
     opt(p, '« Changer de poste. »', 'Ton poste devient libre ce mois-ci', () => { useP('favor', p); S.job.freeP = S.t; return R({rel: -1}, '« Va pour ce mois-ci. Choisis, mais assume. »'); }), {l: 'Rien', f: back}]);
   // --- patron ---
+  if (k === 'move') return moveModal(p); if (k === 'ment') return mentModal(p);
   if (k === 'contract') return mgrModal(p.id);
   if (k === 'focus') return {e: '🎯', cat: 'team', title: 'La priorité de ' + first(p), text: `<p class="mut">${esc(first(p))} pousse son resto dans une direction, jusqu’à nouvel ordre.</p>`, choices: [['', 'Équilibre', 'Rien de particulier'], ['clean', 'Propreté', 'Propreté +4'], ['ca', 'Chiffre d’affaires', 'Clients +2 %, moral −3'], ['team', 'Bien-être de l’équipe', 'Moral +5']].map(([f, l, s]) => ({l: ((u.focus || '') === f ? '✓ ' : '') + l, s, f: () => { u.focus = f; return R({rel: 1}, '« Compris. Je m’en occupe. »'); }})).concat([{l: 'Annuler', f: back}])};
   if (k === 'praise') { useP('praise', p); const soon = S.t - (p.fl.pr == null ? -9 : p.fl.pr) <= 1; p.fl.pr = S.t; return R(soon ? {rel: 2, mood: 3} : {rel: 5 + L[3], mood: 8 + L[3] * 3, loyal: 4}, soon ? '« Merci… encore. » Ça perd un peu de sa force, à force.' : L[3] < 0 ? '« C’est normal, c’est mon boulot. » Mais [il/elle] a souri en se retournant.' : pick(['[Il/Elle] ne dit rien, mais [il/elle] a sorti les poubelles en sifflotant.', '« Merci chef. Ça fait plaisir de l’entendre. »', 'Dix centimètres de plus, d’un coup.']), pick(['« T’as géré comme un chef samedi. »', '« Les clients me parlent de toi. En bien. »', '« Je te vois bosser. Merci. »'])); }

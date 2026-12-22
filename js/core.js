@@ -73,8 +73,11 @@ function mkUnit(kind, city, loc, br) {
     boost: 0, cpt: 0, inv: unitCost(kind, city), last: null, hist: []};
 }
 function unitName(u) {
+  const same = x => x !== u && x.br === u.br && x.city === u.city && (x.kind === 'truck') === (u.kind === 'truck');
+  // deux restos dans la même ville : le deuxième prend un numéro, et le garde
+  if (!u.no && S.co && S.co.units.includes(u)) { const L = S.co.units.filter(x => x.no && same(x)).map(x => x.no); let n = 1; while (L.includes(n)) n++; u.no = n; }
   const b = u.br === 'own' ? (S.co.brand ? S.co.brand.name : 'Ta marque') : RIVALS[u.br].n;
-  return b + ' ' + CITIES[u.city].n + (u.kind === 'truck' ? ' (truck)' : '');
+  return b + ' ' + CITIES[u.city].n + (u.kind === 'truck' ? ' (truck)' : '') + (u.no > 1 ? ' ' + u.no : '');
 }
 function ownUnits() { return S.co ? S.co.units.filter(u => u.br === 'own') : []; }
 function frUnits() { return S.co ? S.co.units.filter(u => u.br !== 'own') : []; }
