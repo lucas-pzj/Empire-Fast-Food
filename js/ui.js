@@ -7,11 +7,25 @@ let VIEW = 'game';   // 'game' | 'start'
 // ---------- Dessin : la devanture ----------
 let SCN = 0;
 function tree(x, y) { return `<g><rect x="${x - 2}" y="${y - 14}" width="4" height="16" fill="#7a4e2d"/><circle cx="${x}" cy="${y - 20}" r="11" fill="#3f9a57"/><circle cx="${x + 4}" cy="${y - 24}" r="6" fill="#59b56e"/></g>`; }
-function person(x, i, cap) {
-  const skin = ['#f1c7a5', '#d9a27b', '#a86b45', '#6b4128', '#f6d5b8'][i % 5];
-  const shirt = ['#3b82c4', '#e0701a', '#7a4bd1', '#2f9e6a', '#d6457f', '#4a4a4a', '#f2b705'][(i * 3) % 7];
-  return `<g class="pp" style="animation-delay:${(i % 5) * 0.27}s"><rect x="${x - 6}" y="139" width="12" height="17" rx="5" fill="${shirt}"/><rect x="${x - 5}" y="153" width="4" height="7" rx="1" fill="#30241f"/><rect x="${x + 1}" y="153" width="4" height="7" rx="1" fill="#30241f"/><circle cx="${x}" cy="133" r="6" fill="${skin}"/>${cap ? `<rect x="${x - 7}" y="126" width="14" height="4" rx="2" fill="${cap}"/>` : ''}</g>`;
+const PANTS = ['#1f2430', '#39424f', '#5a5048', '#20345c', '#2b2b2b', '#6a6f78'];
+// Une personne en pied (boîte 48 × 100, ancrée aux pieds) : la même que dans les autres Empire
+function guy(p, x, y, o) {
+  o = o || {}; const z = hsh('b' + (p.id || p.n)), top = o.top || TOPS[z % TOPS.length], pant = o.pant || PANTS[(z >>> 5) % PANTS.length], k = o.s || 0.46, f = o.flip ? -1 : 1;
+  let s = '';
+  if (o.sit) s += `<path d="M12 66h26q4 0 4 5v6h-30z" fill="${pant}"/><rect x="34" y="72" width="8" height="21" rx="3" fill="${pant}"/><rect x="25" y="72" width="8" height="21" rx="3" fill="${pant}"/><path d="M24 92h11q4 0 4 5h-15zM33 92h11q4 0 4 5h-15z" fill="#f3f1ec"/>`;
+  else s += `<rect x="14" y="66" width="9" height="28" rx="3" fill="${pant}"/><rect x="25" y="66" width="9" height="28" rx="3" fill="${pant}"/><path d="M11 93h12v5h-14q0-4 2-5zM25 93h12q2 1 2 5h-14z" fill="#f3f1ec"/>`;
+  s += `<path d="M8 49c0-7 5-9 16-9s16 2 16 9v19q0 3-3 3H11q-3 0-3-3z" fill="${top}"/>`;
+  if ((z >>> 9) % 3 !== 0) s += `<path d="M10.500 47v22M37.500 47v22" stroke="#fff" stroke-width="1.800" opacity=".7"/>`;
+  s += o.wave ? `<path class="wv" d="M37 50q9-6 9-20" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M11 50q-6 9-3 17" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/>` : o.phone ? `<path d="M37 50q8 4 1-12" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="34" y="21" width="5" height="10" rx="1.500" fill="#15171c"/><path d="M11 50q-6 9-3 17" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/>` : `<path d="M37 50q6 9 2 18M11 50q-6 9-2 18" stroke="${top}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  if (o.bag) s += `<path d="M13 43L34 63" stroke="#1c1d22" stroke-width="2.400"/><rect x="28" y="60" width="13" height="9" rx="2" fill="#1c1d22"/><rect x="31" y="63" width="7" height="1.800" fill="#f0b429"/>`;
+  s += faceIn(p, {top, cap: o.cap, mood: o.mood});
+  const g = `<g transform="translate(${x} ${y}) scale(${(k * f).toFixed(3)} ${k}) translate(-24 -98)"><g class="${o.still ? '' : 'bobp'}" style="animation-delay:${((z % 17) / 10).toFixed(1)}s">${s}</g></g>`;
+  return g;
 }
+function person(x, i) { const t = ['\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}', '\u{1F3FC}'], k = 'cl' + S_SEED() + i, h = hsh(k); return guy({id: k, n: 'x', g: h % 5 < 3 ? 'h' : 'f', e: '👤' + t[(h >>> 4) % 6], age: 18 + (h >>> 8) % 45, mood: 50 + (h >>> 12) % 45, nrj: 70}, x, 162 + (i % 2) * 2, {s: 0.4, flip: i % 3 === 0}); }
+const S_SEED = () => S ? S.t % 6 : 0;
+// toi derrière la vitre ou le comptoir, coupé à la taille
+const meBust = (x, y, cap) => S ? `<svg x="${x - 16}" y="${y - 31}" width="32" height="31" viewBox="0 1.500 48 46.500">${faceIn(me(), {top: '#fffaf0', cap})}</svg>` : '';
 function awning(x, y, w, n, c1, c2) {
   const sw = w / n; let s = '';
   for (let i = 0; i < n; i++) s += `<rect x="${x + i * sw}" y="${y}" width="${sw + 0.5}" height="12" fill="${i % 2 ? '#fffaf0' : c2}"/><circle cx="${x + i * sw + sw / 2}" cy="${y + 12}" r="${sw / 2}" fill="${i % 2 ? '#fffaf0' : c2}"/>`;
@@ -19,14 +33,14 @@ function awning(x, y, w, n, c1, c2) {
 }
 function signText(x, y, w, nm, raw, base, fill) {
   const f = Math.max(8, Math.min(base, w / Math.max(4, raw.length) * 1.8));
-  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Lilita One',Rubik,sans-serif" font-size="${f.toFixed(1)}" fill="${fill}">${nm}</text>`;
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Lilita One',Barlow,sans-serif" font-size="${f.toFixed(1)}" fill="${fill}">${nm}</text>`;
 }
 const BUILD = {
   truck(c1, c2, nm, raw, me) {
     return `<ellipse cx="215" cy="170" rx="122" ry="6" fill="rgba(0,0,0,.2)"/>
 <rect x="96" y="88" width="200" height="70" rx="12" fill="${c1}"/><rect x="96" y="142" width="200" height="16" rx="6" fill="rgba(0,0,0,.18)"/>
 <path d="M294 100h30q16 0 21 16l7 26v16h-58z" fill="${c1}"/><path d="M300 106h22q9 0 12 10l4 16h-38z" fill="var(--win)"/>
-<rect x="114" y="104" width="124" height="32" rx="4" fill="#2a1610"/>${me ? person(176, 0, c2).replace('class="pp"', 'class="me"') : ''}<rect x="108" y="134" width="136" height="7" rx="2" fill="#f2e8dc"/>
+<rect x="114" y="104" width="124" height="32" rx="4" fill="#2a1610"/>${me ? meBust(176, 135, c2) : ''}<rect x="108" y="134" width="136" height="7" rx="2" fill="#f2e8dc"/>
 ${awning(108, 92, 136, 6, c1, c2)}
 <rect x="118" y="60" width="156" height="28" rx="9" fill="${c2}" stroke="${c1}" stroke-width="3"/>${signText(196, 80, 140, nm, raw, 17, c1)}
 <circle cx="136" cy="160" r="13" fill="#1d1d1d"/><circle cx="136" cy="160" r="5" fill="#a5a5a5"/><circle cx="312" cy="160" r="13" fill="#1d1d1d"/><circle cx="312" cy="160" r="5" fill="#a5a5a5"/>
@@ -37,7 +51,7 @@ ${awning(108, 92, 136, 6, c1, c2)}
 <rect x="98" y="62" width="204" height="98" fill="var(--wall)"/><rect x="98" y="62" width="14" height="98" fill="rgba(0,0,0,.08)"/>
 <rect x="106" y="68" width="188" height="28" rx="6" fill="${c1}"/>${signText(200, 88, 176, nm, raw, 18, c2)}
 ${awning(102, 98, 196, 8, c1, c2)}
-<rect x="114" y="118" width="106" height="38" rx="3" fill="var(--win)"/><rect x="114" y="142" width="106" height="14" fill="rgba(0,0,0,.12)"/>${me ? person(150, 0, c1).replace('class="pp"', 'class="me"').replace(/y="139"/, 'y="131"') : ''}
+<rect x="114" y="118" width="106" height="38" rx="3" fill="var(--win)"/><rect x="114" y="142" width="106" height="14" fill="rgba(0,0,0,.12)"/>${me ? meBust(150, 156, c1) : ''}
 <rect x="232" y="114" width="50" height="46" rx="3" fill="${c1}"/><rect x="238" y="120" width="38" height="22" rx="2" fill="var(--win)" opacity=".85"/><circle cx="272" cy="148" r="2.5" fill="${c2}"/>
 <path d="M300 160l8-28h14l8 28z" fill="#2a1610"/><rect x="306" y="136" width="18" height="2" fill="${c2}"/><rect x="306" y="142" width="18" height="2" fill="#fff" opacity=".7"/>`;
   },
@@ -47,7 +61,7 @@ ${awning(102, 98, 196, 8, c1, c2)}
 <rect x="170" y="52" width="5" height="10" fill="#6b6b6b"/><rect x="226" y="52" width="5" height="10" fill="#6b6b6b"/>
 <rect x="124" y="20" width="152" height="34" rx="10" fill="${c1}" stroke="${c2}" stroke-width="3"/>${signText(200, 43, 136, nm, raw, 19, c2)}
 <rect x="82" y="88" width="56" height="48" rx="3" fill="var(--win)"/><rect x="148" y="88" width="56" height="48" rx="3" fill="var(--win)"/>
-<rect x="82" y="124" width="122" height="12" fill="rgba(0,0,0,.1)"/>${me ? person(110, 0, c1).replace('class="pp"', 'class="me"').replace(/y="139"/, 'y="114"').replace(/cy="133"/, 'cy="108"').replace(/y="126"/, 'y="101"').replace(/y="153"/g, 'y="400"') : ''}
+<rect x="82" y="124" width="122" height="12" fill="rgba(0,0,0,.1)"/>${me ? meBust(110, 136, c1) : ''}
 ${awning(78, 80, 130, 6, c1, c2)}
 <rect x="216" y="102" width="50" height="58" rx="3" fill="${c1}"/><rect x="222" y="108" width="38" height="30" rx="2" fill="var(--win)" opacity=".85"/>
 <circle cx="304" cy="112" r="22" fill="${c2}"/><text x="304" y="121" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="24" fill="${c1}">${esc((raw || '?').charAt(0).toUpperCase())}</text>`;
@@ -58,7 +72,7 @@ ${awning(78, 80, 130, 6, c1, c2)}
     const sg = l1.length > 1 ? signText(326, 37, 70, esc(l1[0]), l1[0], 16, c2) + signText(326, 55, 70, esc(l1[1]), l1[1], 16, c2) : signText(326, 46, 70, esc(l1[0]), l1[0], 20, c2);
     return `<ellipse cx="122" cy="163" rx="106" ry="6" fill="rgba(0,0,0,.16)"/>
 <rect x="24" y="80" width="190" height="80" fill="var(--wall)"/><rect x="24" y="80" width="14" height="80" fill="rgba(0,0,0,.08)"/><rect x="18" y="66" width="202" height="16" rx="4" fill="${c1}"/>
-<rect x="40" y="94" width="52" height="42" rx="3" fill="var(--win)"/><rect x="100" y="94" width="52" height="42" rx="3" fill="var(--win)"/>${me ? person(66, 0, c1).replace('class="pp"', 'class="me"').replace(/y="139"/, 'y="114"').replace(/cy="133"/, 'cy="108"').replace(/y="126"/, 'y="101"').replace(/y="153"/g, 'y="400"') : ''}
+<rect x="40" y="94" width="52" height="42" rx="3" fill="var(--win)"/><rect x="100" y="94" width="52" height="42" rx="3" fill="var(--win)"/>${me ? meBust(66, 136, c1) : ''}
 ${awning(36, 86, 120, 6, c1, c2)}
 <rect x="162" y="104" width="42" height="56" rx="3" fill="${c1}"/><rect x="167" y="110" width="32" height="26" rx="2" fill="var(--win)" opacity=".85"/>
 <rect x="210" y="104" width="10" height="28" rx="2" fill="var(--win)"/>
@@ -132,9 +146,7 @@ function statusLine() {
 }
 function headerHtml() {
   const co = S.co, b = co && co.brand;
-  const logoC = b ? `background:${b.c2};color:${b.c1}` : S.job ? `background:${RIVALS[S.job.ch].c2};color:${RIVALS[S.job.ch].c1}` : '';
-  const letter = b ? b.name.charAt(0) : S.job ? RIVALS[S.job.ch].n.charAt(0) : S.name.charAt(0);
-  return `<header class="top"><div class="wrap"><div class="row"><div class="logo" style="${logoC}">${esc(letter.toUpperCase())}</div><div class="who"><div class="nm">${esc(S.name)} ${esc(S.sur)}${S.gen > 1 ? ` <span class="gen">G${S.gen}</span>` : ''}</div><div class="sub">${S.age} ans · ${dateStr()} · ${quarter()} · ${esc(statusLine())}</div></div></div>
+  return `<header class="top"><div class="wrap"><div class="row"><button class="ava" data-a="looks" aria-label="Changer de tête">${face(me(), 52, {top: b ? b.c1 : S.job ? RIVALS[S.job.ch].c1 : null})}</button><div class="who"><div class="nm">${esc(S.name)} ${esc(S.sur)}${S.gen > 1 ? ` <span class="gen">G${S.gen}</span>` : ''}</div><div class="sub">${S.age} ans · ${dateStr()} · ${quarter()}</div><div class="sub st">${b ? '👑' : S.job ? '🧢' : '🚶'} ${esc(statusLine())}</div></div></div>
 <div class="cash ${S.cash < 0 ? 'neg' : ''}">${fmt(S.cash)}<small>en poche</small></div>
 <div class="sub2">${co ? `🏢 Boîte : <b>${fmt(co.cash)}</b> · ` : ''}💰 Fortune : <b>${fmt(netWorth())}</b>${S.last && S.last.dNW ? ` <span class="dl">(${sfmt(S.last.dNW)})</span>` : ''}</div></div></header>`;
 }

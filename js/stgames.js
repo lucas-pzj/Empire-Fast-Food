@@ -67,7 +67,7 @@ function gVaiss(st) {
 // ---------- L'infiltration : un, deux, trois, soleil ----------
 function gInfil(st) {
   const gd = GM.o.guard || 'kevin'; let p = 0, mv = false, s = 'dos', t = rnd(1.4, 2.4), hit = 0, inv = 0;
-  st.innerHTML = `<div class="gh" id="ghi">Garde le doigt sur « Avancer ».</div><div class="xcor"><div class="xgd dos" id="xgd">${portrait(gd)}<em id="xgt"></em></div><div class="xway"><i id="xpr"></i><span id="xme">${bustFace('moi', 40)}</span><b>🗄️</b></div><div class="xhits" id="xht">👁️ 👁️ 👁️</div></div><button class="fbtn xgo" id="xgo" data-g="fill">👣 Avancer<br><small style="font:13px Rubik,sans-serif">garde le doigt dessus</small></button>`;
+  st.innerHTML = `<div class="gh" id="ghi">Garde le doigt sur « Avancer ».</div><div class="xcor"><div class="xgd dos" id="xgd">${portrait(gd)}<em id="xgt"></em></div><div class="xway"><i id="xpr"></i><span id="xme">${bustFace('moi', 40)}</span><b>🗄️</b></div><div class="xhits" id="xht">👁️ 👁️ 👁️</div></div><button class="fbtn xgo" id="xgo" data-g="fill">👣 Avancer<br><small style="font:13px Barlow,sans-serif">garde le doigt dessus</small></button>`;
   const G = gid('xgd'), set = x => { s = x; G.className = 'xgd ' + x; gid('xgt').textContent = x === 'gaf' ? '…?' : x === 'vu' ? '👀' : '♪'; };
   set('dos');
   return {step(dt) { inv = Math.max(0, inv - dt); t -= dt; if (t <= 0) { if (s === 'dos') { set('gaf'); t = rnd(0.42, 0.72); } else if (s === 'gaf') { set('vu'); t = rnd(0.8, 1.5); sfx('tap'); } else { set('dos'); t = rnd(0.9, 2.5 - p / 90); } }
