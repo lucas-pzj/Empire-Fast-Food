@@ -174,6 +174,7 @@ function faceIn(p, o) {
 function face(p, sz, o) { sz = sz || 46; return `<svg class="face" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${faceBits(p).bg}"/>${faceIn(p, o)}</svg>`; }
 // t-shirt et casquette aux couleurs de l'enseigne
 function uniform(p) {
+  if (p.role === 'zon') return {top: '#23262d'};
   if (p.unit && S.co) { const u = S.co.units.find(x => x.id === p.unit); if (u) { const b = unitBrand(u); return {top: b.c1, cap: p.role === 'crew' ? b.c1 : null}; } }
   if (S.job && (S.job.mates.includes(p.id) || S.job.boss === p.id)) { const R = RIVALS[S.job.ch]; return {top: R.c1, cap: S.job.boss === p.id ? null : R.c1}; }
   return {};

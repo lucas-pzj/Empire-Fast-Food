@@ -12,9 +12,9 @@ const revOpen = u => u.rs ? u.rs.rev.filter(v => !v.r && S.t - v.t <= 2).length 
 const surN = u => u.rs && u.rs.sur && !u.rs.sur.d ? 1 : 0;
 const chOk = u => u.rs ? u.rs.ch.filter(c => c.ok).length : 0;
 const brkN = u => u.rs ? Object.keys(u.rs.brk).length : 0;
-const lively = u => u.live && !(u.build > 0) && S.t - (u.seen == null ? -9 : u.seen) <= 2;
+const lively = u => isMine(u) && u.live && !(u.build > 0) && S.t - (u.seen == null ? -9 : u.seen) <= 2;
 function unitBadge(u) { return lively(u) && !JAILED() ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) + teamOf(u).filter(storyDue).length + chatUnread(u.id) : 0; }
-function workBadge() { if (JAILED()) return 0; if (S.job) return decOpen('job') + (S.job.sur && !S.job.sur.d ? 1 : 0); return S.co ? sum(S.co.units, u => lively(u) ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) : 0) : 0; }
+function workBadge() { if (JAILED()) return 0; if (S.job) return decOpen('job') + (S.job.sur && !S.job.sur.d ? 1 : 0); return S.co ? sum(S.co.units, u => lively(u) ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) : 0) + urgN() : 0; }
 
 function unitHeader(u) {
   if (S.story) return sgHeader();
@@ -23,6 +23,7 @@ function unitHeader(u) {
 }
 function restoPage(u) {
   if (u.build > 0) return `<div class="scene">${scene({kind: u.kind, c1: unitBrand(u).c1, c2: unitBrand(u).c2, name: unitBrand(u).name, build: true})}</div>` + card('🏗️ En travaux', `<p>Ouverture dans <b>${u.build} mois</b>. Dès le premier jour, tu pourras entrer dedans, parler à l’équipe et tout toucher.</p>`) + card('⚙️ Réglages', ucheHtml(u));
+  if (!isMine(u)) return mgdPage(u);
   visit(u); chCheck(u); const R = u.rs, T = [0, 0, 0, 0, brkN(u), regDue(u) + revOpen(u), 0, 0, chOk(u), 0]; T[0] = decOpen(u.id) + surN(u); T[1] = teamOf(u).filter(storyDue).length + chatUnread(u.id);
   const body = {vue: rVue, eq: x => S.story ? sgTeam(x) : unitTeamHtml(x), carte: rCarte, stock: rStock, matos: rMatos, cli: rCli, fete: rFete, quar: rQuar, def: rDef, regl: rRegl}[RSUB] || rVue;
   return subTabs('rtab', RTABS.map((t, i) => [...t, T[i]]).filter(t => !S.story || S.story.un.includes(t[0])), RSUB, S.story ? 'n' + S.story.un.length : '') + body(u);
@@ -57,9 +58,10 @@ function rStock(u) {
 }
 // ---------- Matos et propreté ----------
 const ZN = {cuisine: ['Cuisine', '👨‍🍳'], salle: ['Salle', '🪑'], wc: ['Toilettes', '🚽'], frigo: ['Chambre froide', '🧊']};
+const eqGrid = u => { const R = u.rs; return `<div class="eqg">${eqList(u).map(k => { const q = EQS[k], l = R.eq[k] || 0, w = R.wr[k], b = R.brk[k]; return `<button data-a="eqm" data-k="${k}" class="${b ? 'brk' : ''} ${l ? '' : 'no'}"><i>${q.e}</i><span class="lv">${Array.from({length: q.max}, (_, i) => `<u class="${i < l ? 'y' : ''}"></u>`).join('')}</span><b>${q.n}</b><small>${b ? '💥 En panne !' : esc(q.lv[l])}</small>${w != null ? `<span class="w"><b style="display:block;width:${clamp(w)}%;background:${barC(w)}"></b></span>` : ''}</button>`; }).join('')}</div>`; };
 function rMatos(u) {
   const R = u.rs, zs = Object.keys(R.z).filter(k => !(u.kind === 'truck' && k === 'wc')), nmnt = (u.inv || 0) * 0.0011;
-  return card('🛠️ Ton matériel', `<div class="eqg">${eqList(u).map(k => { const q = EQS[k], l = R.eq[k] || 0, w = R.wr[k], b = R.brk[k]; return `<button data-a="eqm" data-k="${k}" class="${b ? 'brk' : ''} ${l ? '' : 'no'}"><i>${q.e}</i><span class="lv">${Array.from({length: q.max}, (_, i) => `<u class="${i < l ? 'y' : ''}"></u>`).join('')}</span><b>${q.n}</b><small>${b ? '💥 En panne !' : esc(q.lv[l])}</small>${w != null ? `<span class="w"><b style="display:block;width:${clamp(w)}%;background:${barC(w)}"></b></span>` : ''}</button>`; }).join('')}</div>` +
+  return card('🛠️ Ton matériel', eqGrid(u) +
     `<h4>🔧 Contrat d’entretien</h4><div class="seg"><button data-a="mnt" data-v="0" class="${R.mnt ? '' : 'on'}">Aucun</button><button data-a="mnt" data-v="1" class="${R.mnt ? 'on' : ''}">Actif · ${fmt(nmnt)}/mois</button></div><p class="mut sm">Deux fois moins d’usure et de pannes.</p>`) +
     card('🧼 Propreté', zs.map(k => { const us = S.used['zc' + u.id + k]; return `<div class="zone">${gaugeRow(ZN[k][1] + ' ' + ZN[k][0], R.z[k])}<button class="mini" data-a="zclean" data-k="${k}" ${us ? 'disabled' : ''}>${us ? '✓ Fait' : 'Frotter'}</button></div>`; }).join('') + `<div class="acts">${uchBtn('hyg', '📋', 'Check-list hygiène', 'Trois questions, et un resto prêt pour les contrôles', S.used['hyg' + u.id] ? 'Déjà fait ce mois-ci' : false)}${uchBtn('gnet', '🧽', 'Grand nettoyage par des pros', fmt(2000 * sc(u)), S.co.cash < 2000 * sc(u) ? 'Trésorerie insuffisante' : u.clean > 96 ? 'Tout brille déjà' : false)}</div>`);
 }

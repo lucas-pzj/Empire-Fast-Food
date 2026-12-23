@@ -235,7 +235,7 @@ const STORIES = {
 };
 // ---------- Ouvrir un épisode ----------
 function storyModal(p) {
-  vivify(p); const st = p.story, B = p.role === 'crew' || p.role === 'mgr', u = B && S.co ? S.co.units.find(x => x.id === p.unit) : null;
+  vivify(p); const st = p.story, B = p.role === 'crew' || p.role === 'mgr' || p.role === 'zon', u = B && S.co ? S.co.units.find(x => x.id === p.unit) : null;
   let sc = null;
   for (let i = 0; i < 6 && !sc; i++) {
     if (!st.k || !STORIES[st.k] || st.s >= STORIES[st.k].s.length) {

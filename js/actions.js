@@ -152,7 +152,7 @@ function openConfirm() {
       u.opened = S.t + BUILD_M[o.kind]; u.build = BUILD_M[o.kind]; S.co.units.push(u);
       if (S.job) { logm('🚪 Tu quittes ' + rr(S.job.ch) + ' pour ton business.'); quitJob(); }
       ach('boss'); logm(`🎉 Ouverture : ${unitName(u)}`);
-      return '🏗️ Chantier lancé : ' + unitName(u) + ' ouvre dans ' + u.build + ' mois.'; }},
+      if (!isMine(u)) { zonSet(); if (!PP(u.zon)) pushModal(hireModal(u)); } return '🏗️ Chantier lancé : ' + unitName(u) + ' ouvre dans ' + u.build + ' mois.'; }},
       {l: 'Changer de ville', f: () => openStep3()}, {l: 'Annuler'}]};
 }
 
@@ -181,7 +181,7 @@ function usetOps(u) {
   const mgr = PP(u.mgr);
   return `<h4>📣 Pub locale</h4>${usSeg(u, 'mk', [[0, '0 €'], [1000, '1 k€'], [3000, '3 k€'], [8000, '8 k€']], u.mk)}` +
     `<h4>🛵 Livraison</h4>${usSeg(u, 'delivery', [[false, 'Sans livraison'], [true, 'Livraison']], u.delivery)}<h4>🌙 Horaires</h4>${usSeg(u, 'late', [[false, 'Ferme à 23 h'], [true, 'Ouvert tard']], u.late)}` +
-    `<h4>🧑‍💼 Directeur</h4><p>${mgr ? `${mgr.e} <b>${esc(mgr.n)}</b> · compétence ${Math.round(mgr.comp)} · ${fmt(mgr.sal)}/mois` : '<span class="mut">Personne : c’est toi qui gères' + (S.co.units.filter(x => !x.mgr).length > 2 ? ', mais tu ne peux pas être partout (propreté et moral en baisse).' : '.') + '</span>'}</p>`;
+    (isMine(u) ? '' : `<h4>🧑‍💼 Directeur</h4><p>${mgr ? `<b>${esc(mgr.n)}</b> · niveau ${Math.round(mgr.comp)} · ${fmt(mgr.sal)}/mois` : '<span class="mut">Personne : la propreté et le moral plongent.</span>'}</p>`);
 }
 function unitModal(id) {
   const u = S.co && S.co.units.find(x => x.id === id); if (!u) return null;
@@ -190,12 +190,10 @@ function unitModal(id) {
   const ch = [];
   ch.push({l: '🧽 Grand nettoyage', s: fmt(Math.round(2000 * sc(u))), dis: S.co.cash < 2000 * sc(u) ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(2000 * sc(u)); cleanAdd(u, 25); if (u.rs) u.rs.spT = -1; return 'keep'; }});
   ch.push({l: '🔧 Rénover le resto', s: fmt(Math.round(u.inv * 0.15)) + ' · équipement à neuf, note +', dis: u.eq > 85 ? 'Le matos est encore bon' : S.co.cash < u.inv * 0.15 ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(u.inv * 0.15); renov(u); u.R = clamp(u.R + 0.15, 1, 5); u.boost -= 0.2; return 'keep'; }});
-  if (!mgr) ch.push({l: '🧑‍💼 Recruter un directeur', f: () => recruitModal(u.id)});
-  else ch.push({l: '🧑‍💼 Retirer ' + first(mgr) + ' de ce resto', f: () => { mgr.unit = null; u.mgr = null; return 'keep'; }});
+  if (!isMine(u)) ch.push({l: mgr ? '🧑‍💼 Changer de directeur' : '🧑‍💼 Trouver un directeur', f: () => hireModal(u)});
   if (u.kind !== 'truck' && !u.walls) { const p = financePlan(wallsPrice(u)); ch.push({l: '🔑 Acheter les murs', s: fmt(wallsPrice(u)) + ' · plus de loyer à payer', dis: p.ok ? false : 'Financement impossible', f: () => { applyPlan(p, 'Prêt immobilier ' + CITIES[u.city].n); u.walls = true; return 'keep'; }}); }
   if (u.kind === 'truck') ch.push({l: '🚚 Déplacer le truck', s: fmt(1500), f: () => truckMove(u.id)});
-  ch.push({l: '💰 Vendre ce point de vente', s: '≈ ' + fmt(unitValue(u) * 0.9), f: () => ({e: '💰', cat: 'resto', title: 'Vendre ' + unitName(u) + ' ?', text: `Un repreneur propose <b>${fmt(unitValue(u) * 0.9)}</b>. L’équipe part avec le resto.`,
-    choices: [{l: 'Vendre', f: () => sellUnit(u)}, {l: 'Non, je garde', f: () => null}]})});
+  ch.push({l: '💰 Vendre ce point de vente', s: '≈ ' + fmt(unitValue(u) * 0.9), f: () => sellAsk(u)});
   ch.push({l: 'Fermer'});
   return {e: KINDS[u.kind].e, cat: 'resto', title: unitName(u), text: html, choices: ch, wide: true, re: () => unitModal(id)};
 }
@@ -259,28 +257,16 @@ act('compta', {l: 'Éplucher les comptes', d: 'Traquer les dépenses inutiles', 
 
 // ---------- Équipe ----------
 function mgrScale(u) { return u ? {truck: 0.7, snack: 0.8, resto: 1, drive: 1.15, flagship: 1.4}[u.kind] : 1; }
-function candidates(u) {
-  return [0, 1, 2].map(() => { const c = ri(30, 92); return {comp: c, honest: ri(15, 98), loyal: ri(30, 85), sal: Math.round((2600 + c * 42 + ri(-200, 300)) * mgrScale(u) * S.eco.infl)}; });
-}
 function refLabel(h) { return h > 75 ? 'références en béton' : h > 45 ? 'références correctes' : 'références floues'; }
-function recruitModal(unitId) {
-  const cs = candidates(S.co.units.find(x => x.id === unitId) || S.co.units.find(x => !x.mgr));
-  return {e: '🧑‍💼', cat: 'team', title: 'Recruter un directeur', text: '<p class="mut">Un bon directeur fait tourner le resto sans toi : propreté, moral, qualité. Un mauvais peut se servir dans la caisse.</p>',
-    choices: cs.map(c => { const p = {g: chance(0.5) ? 'h' : 'f'}; const n = (p.g === 'h' ? pick(PRENOMS_H) : pick(PRENOMS_F)) + ' ' + pick(NOMS);
-      return {l: n + ' · compétence ' + c.comp, s: fmt(c.sal) + '/mois · ' + refLabel(c.honest), f: () => {
-        const m = mkPerson('mgr', Object.assign({n, g: p.g, e: p.g === 'h' ? pick(FACES_H) : pick(FACES_F)}, c));
-        const u = S.co.units.find(x => x.id === unitId) || S.co.units.find(x => !x.mgr);
-        if (u) { if (u.mgr && PP(u.mgr)) PP(u.mgr).unit = null; u.mgr = m.id; m.unit = u.id; }
-        return unitId ? unitModal(unitId) : first(m) + ' rejoint l’équipe' + (u ? ' à ' + CITIES[u.city].n : '') + '.'; }}; }).concat([{l: 'Aucun ne me plaît'}])};
-}
-act('recruter', {l: 'Recruter un directeur', d: 'Pour un resto qui n’en a pas', menu: true, max: 99, ok: () => { const h = hasCo(); if (h !== true) return h; return S.co.units.some(u => !u.mgr) ? true : 'Tous tes restos ont un directeur'; }, f: () => recruitModal(null)});
+act('recruter', {l: 'Recruter un directeur', d: 'Pour un resto qui n’en a pas', menu: true, max: 99, ok: () => { const h = hasCo(); if (h !== true) return h; return noDir().length ? true : mgd().length ? 'Tous tes restos ont un directeur' : 'Ton premier resto, c’est toi qui le gères'; }, f: () => hireModal(noDir()[0])});
 function mgrModal(id) {
   const m = PP(id); if (!m) return null; const u = S.co.units.find(x => x.id === m.unit);
-  const free = S.co.units.filter(x => !x.mgr);
-  return {e: m.e, cat: 'team', title: m.n, text: `<div class="plan"><div><span>Poste</span><b>${u ? 'Directeur · ' + esc(unitName(u)) : 'Sans affectation'}</b></div><div><span>Compétence</span><b>${m.comp}</b></div><div><span>Loyauté</span><b>${Math.round(m.loyal)}</b></div><div><span>Salaire</span><b>${fmt(m.sal)}/mois</b></div><div><span>Réputation</span><b>${refLabel(m.honest)}</b></div></div>`,
+  if (m.role === 'zon') return {e: '🗂️', cat: 'team', title: m.n, text: `${dirSheet(m)}`, choices: [{l: 'Augmentation de 10 %', s: '+' + fmt(m.sal * 0.1) + '/mois · loyauté +15', f: () => { m.sal = Math.round(m.sal * 1.1); m.loyal = clamp(m.loyal + 15); return mgrModal(id); }}, {l: 'S’en séparer', s: 'Indemnités : ' + fmt(m.sal * 2), f: () => { const n = first(m); fireDir(m); return n + ' rend la voiture, les clés et deux téléphones.'; }}, {l: 'Fermer'}]};
+  const free = noDir().filter(x => x.id !== m.unit);
+  return {e: '🗂️', cat: 'team', title: m.n, text: `<div class="plan"><div><span>Poste</span><b>${u ? 'Directeur · ' + esc(unitName(u)) : 'Sans affectation'}</b></div><div><span>Compétence</span><b>${m.comp}</b></div><div><span>Loyauté</span><b>${Math.round(m.loyal)}</b></div><div><span>Salaire</span><b>${fmt(m.sal)}/mois</b></div><div><span>Réputation</span><b>${refLabel(m.honest)}</b></div></div>`,
     choices: free.slice(0, 6).map(x => ({l: 'Affecter à ' + unitName(x), f: () => { if (u) u.mgr = null; x.mgr = m.id; m.unit = x.id; return mgrModal(id); }}))
       .concat([{l: 'Augmentation de 10 %', s: '+' + fmt(m.sal * 0.1) + '/mois · loyauté +15', f: () => { m.sal = Math.round(m.sal * 1.1); m.loyal = clamp(m.loyal + 15); return mgrModal(id); }},
-        {l: 'Le virer', s: 'Indemnités : ' + fmt(m.sal * 2), f: () => { S.co.cash -= m.sal * 2; if (u) u.mgr = null; delete S.ppl[m.id]; return first(m) + ' quitte la boîte.'; }}, {l: 'Fermer'}])};
+        {l: m.g === 'f' ? 'La virer' : 'Le virer', s: 'Indemnités : ' + fmt(m.sal * 2), f: () => { const n = first(m); fireDir(m); return n + ' quitte la boîte.'; }}, {l: 'Fermer'}])};
 }
 act('prime', {l: 'Prime pour toute l’équipe', d: '250 € par équipier, moral en flèche', max: 1, co: true, ok: hasCo, cost: () => 250 * sum(S.co.units, u => u.crew) * S.eco.infl, f: () => { for (const u of S.co.units) u.morale = clamp(u.morale + 10); return 'Ambiance de folie dans les cuisines !'; }});
 act('soireeteam', {l: 'Soirée d’équipe', d: 'Bowling, pizza… chez la concurrence', max: 1, co: true, ok: hasCo, cost: () => 40 * sum(S.co.units, u => u.crew) * S.eco.infl, f: () => { for (const u of S.co.units) u.morale = clamp(u.morale + 5); return ok('Karaoké mémorable.', {happy: 3, stress: -3}); }});

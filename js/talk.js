@@ -142,7 +142,7 @@ let LASTD = [];
 const bub = (p, t, mine) => mine ? `<div class="bub me"><p>${t}</p></div>` : `<div class="bub">${face(p, 52, uniform(p))}<p>${t}</p></div>`;
 const toi = B => B ? pick(['Chef', 'Patron', S.name]) : S.name;
 function talkModal(p) {
-  vivify(p); const B = p.role === 'crew' || p.role === 'mgr';
+  vivify(p); const B = p.role === 'crew' || p.role === 'mgr' || p.role === 'zon';
   if (storyDue(p)) return storyModal(p);
   const C = p.role === 'contact', foe = relOf(p) < 30, pool = TALK.map((d, i) => [d, i]).filter(([d, i]) => (C ? /^(C|pal|foe|h:|s:)/.test(d[0]) : d[0] !== 'C') && condOK(d[0], p, B) && !LASTD.includes(i) && (!foe || d[0] === 'foe'));
   const w = d => d[0] === '' ? 1 : d[0] === 'foe' ? 5 : ['low', 'tired', 'new'].includes(d[0]) ? 3.5 : d[0] === 'pal' ? 2.5 : d[0].length > 1 ? 3 : 2;

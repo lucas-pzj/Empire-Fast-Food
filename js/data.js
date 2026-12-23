@@ -402,7 +402,10 @@ const ACH = [
   ['sansfaute','🧘','Zéro fâché','Finir une journée en direct sans perdre un client'],
   ['deratiseur','🐀','Joueur de flûte','Attraper 5 rats en pleine journée'],
   ['polyvalent','🧤','Polyvalent, le vrai','Tenir tous les postes dans la même journée'],
-  ['toustemps','🗓️','Par tous les temps','Vivre 10 journées spéciales différentes']
+  ['toustemps','🗓️','Par tous les temps','Vivre 10 journées spéciales différentes'],
+  ['telephone','📞','Numéro d’urgence','Régler 25 grosses galères au téléphone'],
+  ['regional','🧭','Le bras droit','Nommer un directeur régional'],
+  ['toutvert','🟢','Tout est vert','Avoir 5 restos confiés qui roulent tous le même mois']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

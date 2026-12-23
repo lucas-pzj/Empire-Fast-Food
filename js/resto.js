@@ -10,13 +10,14 @@ function rs(u) {
   const eq = {}, wr = {}; for (const k of Object.keys(EQS).filter(k => (!EQS[k].k || EQS[k].k.includes(u.kind)) && !(u.kind === 'truck' && ['tables', 'wc', 'ecran', 'jeux'].includes(k)))) { eq[k] = EQS[k].b; if (EQS[k].w && EQS[k].b) wr[k] = clamp(u.eq + ri(-7, 7), 15, 100); }
   const z = {}; for (const k of ['cuisine', 'salle', 'wc', 'frigo']) z[k] = clamp(u.clean + ri(-6, 6));
   const R = u.rs = {eq, wr, brk: {}, z, auto: true, ord: {viande: 1, pain: 1, frites: 1, frais: 1}, fore: null, regs: [], rev: [], dec: [], decS: {}, face: null, hood: {club: ri(36, 46), lycee: ri(36, 46), mairie: ri(38, 48), voisins: ri(40, 52), comm: ri(38, 48)}, promo: null, prf: {}, ch: [], rec: {ca: 0, cl: 0, srv: 0, R: u.R}, srv: null, sp: null, cup: 0, open: S.t};
-  newFore(R); if (chance(0.72)) R.face = mkFace(u); addReg(u); addReg(u); return R;
+  newFore(R); if (chance(0.72)) R.face = mkFace(u); if (isMine(u)) { addReg(u); addReg(u); } return R;
 }
 function addReg(u) { const R = u.rs, all = S.co ? S.co.units.flatMap(x => x.rs ? x.rs.regs.map(r => r.k) : []) : [], pool = Object.keys(REGS).filter(k => !all.includes(k)); if (!pool.length || R.regs.length >= 8) return; const k = pick(pool); R.regs.push({k, rel: ri(38, 52), s: 0, at: S.t + ri(0, 2)}); return REGS[k]; }
 // première visite : tout prend vie
 function visit(u) {
-  if (u.build > 0) return; const first1 = !u.rs, away = S.t - (u.seen == null ? S.t : u.seen); ensureTeam(u); const R = rs(u); u.seen = S.t; if (!first1) syncU(u);
-  if (!first1 && away > 2) { if (!R.dec.length) R.dec = decPick(u.id, RDEC, teamOf(u), u, 2); chatNew(u.id, teamOf(u), true); while (R.ch.length < 3) { const b = R.ch.length; newCh(u); if (R.ch.length === b) break; } }
+  if (u.build > 0) return; if (!isMine(u)) { const n = !u.rs; ensureTeam(u); rs(u); if (!n) syncU(u); if (u.br === 'own') menuOf(); return; }   // un resto confié : on regarde, on ne ramasse rien
+  const first1 = !u.rs, away = S.t - (u.seen == null ? S.t : u.seen); ensureTeam(u); const R = rs(u); u.seen = S.t; if (!first1) syncU(u);
+  if (!first1 && away > 2) { while (R.regs.length < 2 && addReg(u)); if (!R.dec.length) R.dec = decPick(u.id, RDEC, teamOf(u), u, 2); chatNew(u.id, teamOf(u), true); while (R.ch.length < 3) { const b = R.ch.length; newCh(u); if (R.ch.length === b) break; } }
   if (first1) { R.dec = decPick(u.id, RDEC, teamOf(u), u, 3); for (let i = 0; i < 3; i++) newCh(u); surNew(R); chatNew(u.id, teamOf(u), true); chatNew(u.id, teamOf(u), true); }
   if (!R.sp || R.spT !== S.t) mkSpots(u); if (u.br === 'own') menuOf();
 }
@@ -36,6 +37,8 @@ function unitMods(u) {
   const m = {dem: 1, cap: 1, tick: 1, food: 1, q: 0, clean: 0, mor: 0, T: 0, cost: 0};
   if (u.br === 'own') { const k = menuMods(); if (k) { m.dem *= k.dem; m.tick *= k.tick; m.food *= k.food; m.cap *= k.cap; } const s = supMods(); if (s) m.food *= s.food; }
   const t = teamMods(u); if (t) { m.cap *= t.cap; m.clean += t.clean; m.mor += t.mor; m.T += t.T; m.cost += t.cost; m.food *= t.food; }
+  // un resto confié : le niveau et le caractère du directeur. Personne aux commandes : ça se dégrade vite
+  if (!isMine(u) && !(u.build > 0)) { const d = dirOf(u), D = d && DTR[d.trait]; if (!d) { m.dem *= 0.93; m.cap *= 0.95; m.food *= 1.06; } else { m.food *= 1 - (d.comp - 55) * 0.0012; m.dem *= 1 + (d.comp - 55) * 0.0016; if (D) { const x = D.m; m.dem *= x.dem || 1; m.cap *= x.cap || 1; m.food *= x.food || 1; m.tick *= x.tick || 1; m.mor += x.mor || 0; m.clean += x.clean || 0; m.T += x.T || 0; } if (u.stk) { m.food *= 0.985; m.dem *= 1.008; } const z = u.zon && PP(u.zon); if (z) { m.dem *= 1 + (z.comp - 40) * 0.0004; m.clean += 2; m.mor += 1.5; } } }
   if (u.focus && u.mgr) { if (u.focus === 'clean') m.clean += 4; if (u.focus === 'ca') { m.dem *= 1.02; m.mor -= 3; } if (u.focus === 'team') m.mor += 5; }
   const R = u.rs; if (!R) return m; const L = k => R.eq[k] || 0, B = k => R.brk[k];
   m.cap *= 1 + 0.04 * (L('grill') - 1) - (B('grill') ? 0.12 : 0); m.cap *= 1 + 0.03 * (L('frite') - 1) - (B('frite') ? 0.09 : 0); m.q += (L('frite') - 1) * 0.6 - (B('frite') ? 3 : 0);
@@ -66,11 +69,11 @@ function restoPre(u) {
 }
 // ---------- Juste après ----------
 function restoMonth(u, r) {
-  const R = u.rs; if (!R || u.build > 0) return; const T = teamOf(u), L = u.last || {}, act = S.t - (u.seen == null ? -9 : u.seen) <= 2 && !JAILED(); R.mm = null;
+  const R = u.rs; if (!R || u.build > 0) return; const T = teamOf(u), L = u.last || {}, M1 = isMine(u), act = M1 && S.t - (u.seen == null ? -9 : u.seen) <= 2 && !JAILED(), d0 = M1 ? null : dirOf(u); R.mm = null; if (R.back) { R.auto = true; R.back = 0; }
   // usure et pannes
   for (const k in R.brk) { const c = Math.round(eqRepair(u, k) * 1.25); S.co.cash -= c; R.wr[k] = 80; delete R.brk[k]; if (act) R.rep.push(['🔧', EQS[k].n + ' : le réparateur est passé (' + fmt(-c) + ').', 0]); }
   for (const k in R.wr) { if (R.brk[k]) continue; R.wr[k] = clamp(R.wr[k] - (EQS[k].w || 2) * rnd(0.6, 1.35) * (L.load > 0.95 ? 1.35 : 1) * (R.mnt ? 0.45 : 1)); const p = clamp((44 - R.wr[k]) / 150, 0, 0.32) + (k === 'glace' ? 0.09 : 0); if (chance(p * (R.mnt ? 0.5 : 1))) { R.brk[k] = 1; if (act) note('💥 ' + EQS[k].n + ' en panne à ' + CITIES[u.city].n + ' !'); R.rep.push(['💥', EQS[k].n + ' : en panne.', -1]); } }
-  if (!act) for (const k in R.brk) { S.co.cash -= eqRepair(u, k); R.wr[k] = 85; delete R.brk[k]; } if (!act) for (const k in R.wr) if (R.wr[k] < 50) { S.co.cash -= eqRepair(u, k); R.wr[k] = 85; } u.eq = clamp(avg(Object.values(R.wr)));
+  if (!act && (M1 || (d0 && d0.comp >= 46))) for (const k in R.brk) { S.co.cash -= eqRepair(u, k); R.wr[k] = 85; delete R.brk[k]; } if (!act && M1) for (const k in R.wr) if (R.wr[k] < 50) { S.co.cash -= eqRepair(u, k); R.wr[k] = 85; } u.eq = clamp(avg(Object.values(R.wr)));
   // propreté par zone
   const d = u.clean - zAvg(R); for (const k in R.z) R.z[k] = clamp(R.z[k] + d + rnd(-5, 5) + (k === 'wc' ? (R.eq.wc || 1) * 1.5 - 3 : 0)); u.clean = clamp(zAvg(R)); if (act) mkSpots(u); else R.sp = null;
   // records et trophées
@@ -81,7 +84,7 @@ function restoMonth(u, r) {
   if (R.face) { const f = R.face; f.pow = clamp(f.pow + rnd(-2.2, 2.8) + (52 - f.pow) * 0.03 - (u.R - 3.7) * 1.6, 0, 95); if (f.pow <= 12) { R.rep.push(['🏳️', f.n + ' ferme boutique. La rue est à toi !', 1]); u.boost += 0.16; if (f.pid && PP(f.pid)) { const p = PP(f.pid); p.riv = 0; p.fl.owner = 0; remember(p, 'Son resto a coulé face au tien', -10); p.rel = clamp((p.rel || 40) - 8); } R.face = null; R.faceWin = S.t; ach('goliath'); logm('🏳️ Le concurrent en face de ' + unitName(u) + ' met la clé sous la porte.'); } }
   else if (S.t - (R.faceWin == null ? -99 : R.faceWin) > 10 && chance(0.09)) { R.face = mkFace(u); R.rep.push(['🏪', R.face.n + ' s’installe juste en face.', -1]); }
   // habitués
-  for (const g of R.regs) g.rel = clamp(g.rel + (u.R - 3.6) * 1.2 - 0.6); const lost = R.regs.find(g => g.rel < 8); if (lost) { R.regs = R.regs.filter(g => g !== lost); R.rep.push(['👋', REGS[lost.k].n + ' ne vient plus.', -1]); } if (R.regs.length < 6 && u.R >= 3.5 && chance(0.17)) { const g = addReg(u); if (g) R.rep.push(['🙋', 'Un nouveau visage revient souvent : ' + g.n + '.', 1]); }
+  for (const g of R.regs) g.rel = clamp(g.rel + (u.R - 3.6) * 1.2 - 0.6); const lost = R.regs.find(g => g.rel < 8); if (lost) { R.regs = R.regs.filter(g => g !== lost); R.rep.push(['👋', REGS[lost.k].n + ' ne vient plus.', -1]); } if (M1 && R.regs.length < 6 && u.R >= 3.5 && chance(0.17)) { const g = addReg(u); if (g) R.rep.push(['🙋', 'Un nouveau visage revient souvent : ' + g.n + '.', 1]); }
   // avis
   const n = act ? ri(1, 2) + (chance(0.3) ? 1 : 0) : 1; for (let i = 0; i < n; i++) mkReview(u, r); if (R.rev.length > 7) R.rev = R.rev.slice(0, 7);
   // défis

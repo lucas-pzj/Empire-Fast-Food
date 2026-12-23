@@ -22,11 +22,11 @@ function postModal(key, k) {
 }
 const PLANS = {equi: ['⚖️ Équitable', 'Tout le monde tourne. L’humeur monte doucement.'], merit: ['🏅 Au mérite', 'Les meilleurs ont les bons horaires. Les autres râlent.'], renta: ['💰 Rentable', 'Capacité +2 %, matières −1 %, mais l’équipe s’épuise.']};
 function unitTeamHtml(u) {
-  ensureTeam(u); const T = teamOf(u), b = unitBoard(u), m = teamMods(u), mg = PP(u.mgr), cc = unitBrand(u).cc, n = chatUnread(u.id);
+  ensureTeam(u); const T = teamOf(u), b = unitBoard(u), m = teamMods(u), cc = unitBrand(u).cc, n = chatUnread(u.id);
   return card('🎽 Qui fait quoi', postsHtml(b, u.id, cc) + `<p class="mut sm">Touche un poste pour changer. Équipe à <b>${Math.round(m.F)}/100</b> : capacité ${m.cap >= 1 ? '+' : '−'}${NF1.format(Math.abs(m.cap - 1) * 100)} %.</p><h4>🗓️ Le planning</h4>${`<div class="seg">${Object.keys(PLANS).map(k => `<button data-a="plan" data-k="${k}" data-u="${u.id}" class="${(u.plan || 'equi') === k ? 'on' : ''}">${PLANS[k][0]}</button>`).join('')}</div>`}<p class="mut sm">${PLANS[u.plan || 'equi'][1]}</p>`) +
     card('👥 L’équipe (' + T.length + '/' + headsMax(u) + ')', team2(T) + `<div class="acts top">${uchBtnK('cvs', u.id, '🧾', 'Voir les CV', T.length >= headsMax(u) ? 'Équipe au complet, mais tu peux regarder' : 'Trois candidats ce mois-ci')}${S.tab === 'work' ? uchBtnK('tchat', u.id, '💬', 'Le groupe de l’équipe', n ? n + ' message' + (n > 1 ? 's' : '') + ' en attente' : 'Tout est calme') : ''}</div>`) +
     bondsHtml(T.filter(p => !(p.off > 0)), u.id) + card('🤝 Animer l’équipe', `<div class="acts" style="margin-top:0">${uchBtn2('meet', u.id, '📣', 'Réunion d’équipe', 'Chacun réagit selon son caractère', S.used['mt' + u.id] ? 'Déjà faite ce mois-ci' : false)}${uchBtn2('eom', u.id, '🏅', 'Élire l’employé du mois', u.rs && u.rs.eom && PP(u.rs.eom.id) ? 'Le dernier : ' + first(PP(u.rs.eom.id)) : 'Sa photo finit sur le frigo', S.used['em' + u.id] ? 'Déjà élu ce mois-ci' : false)}</div>`) +
-    card('🧑‍💼 À la tête du resto', mg ? team2([mg]) : `<p>${bossHere(u) ? 'C’est <b>toi</b> qui tiens la boutique, au milieu de l’équipe.' : '<span class="mut">Personne ne dirige ce resto sur place.</span>'}</p><div class="acts">${uchBtnK('recm', u.id, '🧑‍💼', 'Recruter un directeur', 'Ou fais monter un chef d’équipe depuis sa fiche')}</div>`) +
+    card('❤️ À la tête du resto', `<p>C’est <b>toi</b>. Ton premier resto, tu le gères à vie, au milieu de l’équipe.</p>${mgd().length ? '<p class="mut sm">Les meilleurs d’ici peuvent devenir directeurs de tes autres restos.</p>' : ''}`) +
     card('💶 Conditions de travail', usetTeam(u));
 }
 const uchBtnK = (a, id, e, l, s) => `<button class="act" data-a="${a}" data-id="${id}"><span class="t"><b>${e} ${esc(l)}</b><small>${esc(s || '')}</small></span><span class="go">›</span></button>`;
@@ -65,18 +65,18 @@ function tabTeam() {
     return subTabs('tsub', tabs, TSUB, lead ? '' : S.story ? 'n3' : 'n4') + (TSUB === 'chat' ? `<div style="margin-top:12px">${chatHtml('job')}</div>` : TSUB === 'cou' ? backHtml() : TSUB === 'lead' ? leadHtml() : TSUB === 'book' ? bookHtml() :
       card('👥 Tes collègues', '<p class="lbl">Touche quelqu’un pour lui parler.</p>' + team2(T) + acts(['aider'])) + (b ? card('🧑‍💼 Ton manager', team2([b]) + acts(['lecher'])) : '') + bondsHtml(T, 'job'));
   }
-  const U = S.co.units; let u = unitById(S.tu); if (!u || u.build > 0) u = U.find(x => !(x.build > 0)) || null; if (u) S.tu = u.id; const M = managers();
+  const U = S.co.units; let u = homeU(); if (u && u.build > 0) u = null; if (u) S.tu = u.id; const M = managers(), Zn = zonL();
   const tabs = [['gens', '👥', 'Équipe', u && lively(u) ? teamOf(u).filter(storyDue).length : 0], ['chat', '💬', 'Groupe', u && lively(u) ? chatUnread(u.id) : 0], ['dir', '🧑‍💼', 'Directeurs', 0], ['book', '📒', 'Carnet', nBook]]; if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
   let h = subTabs('tsub', tabs, TSUB, 'n4'); const needU = TSUB === 'gens' || TSUB === 'chat';
-  if (needU && U.length > 1) h += `<div class="uchips">${U.filter(x => !(x.build > 0)).slice(0, 40).map(x => `<button data-a="tunit" data-id="${x.id}" class="${u === x ? 'on' : ''}">${KINDS[x.kind].e} ${esc(CITIES[x.city].n)}${lively(x) && teamOf(x).filter(storyDue).length + chatUnread(x.id) ? ' 🔴' : ''}</button>`).join('')}</div>`;
   if (needU && !u) return h + card('👥 Équipe', '<p class="mut">Ton resto est encore en travaux : l’équipe arrive à l’ouverture.</p>');
   if (needU) visit(u);
   if (TSUB === 'gens') h += unitTeamHtml(u);
   else if (TSUB === 'chat') h += `<div style="margin-top:12px">${chatHtml(u.id)}</div>`;
   else if (TSUB === 'book') h += bookHtml();
   else { const crew = sum(U, x => x.crew), mor = avg(U.map(x => x.morale)), cost = sum(U, x => (x.last && x.last.staff) || 0);
-    h += card('👥 Tous tes restos', `<div class="kpis">${kpi('Équipiers', nb(crew))}${kpi('Moral moyen', Math.round(mor), mor < 40 ? 'bad' : mor > 60 ? 'good' : '')}${kpi('Masse salariale', fmt(cost) + '/mois')}${kpi('Directeurs', M.length)}</div>` + acts(['prime', 'soireeteam', 'mutuelle'])) +
-      card('🧑‍💼 Tes directeurs', (M.length ? `<div class="team">${M.map(m => { const x = unitById(m.unit); return tcard(m, x ? CITIES[x.city].n + ' · niv. ' + Math.round(m.comp) : 'Sans affectation'); }).join('')}</div>` : '<p class="mut">Aucun directeur : c’est toi qui fais tout. Au-delà de 2 points de vente sans directeur, la qualité s’effondre.</p>') + acts(['recruter', 'seminaire'])); }
+    h += card('👥 Tous tes restos', `<div class="kpis">${kpi('Équipiers', nb(crew))}${kpi('Moral moyen', Math.round(mor), mor < 40 ? 'bad' : mor > 60 ? 'good' : '')}${kpi('Salaires du mois', fmt(cost))}${kpi('Directeurs', M.length)}</div>` + acts(['prime', 'soireeteam', 'mutuelle'])) +
+      (Zn.length ? card('🧭 ' + (Zn.length > 1 ? 'Tes régionaux' : 'Ton bras droit'), `<div class="team">${Zn.map(z => tcard(z, zonN(z) + ' · niv. ' + Math.round(z.comp))).join('')}</div>`) : '') +
+      card('🧑‍💼 Tes directeurs', (M.length ? `<div class="team">${M.map(m => { const x = unitById(m.unit); return tcard(m, x ? spotN(x) + ' · niv. ' + Math.round(m.comp) : 'Sans affectation'); }).join('')}</div>` : '<p class="mut">Personne pour l’instant. Ton premier resto, tu le gères à vie. Dès le deuxième, il te faut un directeur.</p>') + acts(['recruter', 'seminaire'])); }
   return h;
 }
 // ---------- Salarié : le poste et le service ----------

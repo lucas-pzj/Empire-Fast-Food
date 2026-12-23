@@ -61,7 +61,7 @@ Object.assign(REGS, {
   const libre = () => S.crime.prison <= 0, M = (e, cat, title, text, choices) => ({e, cat, title, text, choices}), J = (id, w, cd, m, c) => EVENTS.push({id, w, cd, c: c ? () => isEmp() && c() : isEmp, m}), V = (id, w, cd, m, c) => EVENTS.push({id, w, cd, c: c ? () => libre() && c() : libre, m}), B = (id, w, cd, m, c) => EVENTS.push({id, w, cd, c: c ? () => isBoss() && c() : isBoss, m});
   const open = x => !(x.closed > 0) && !(x.build > 0), U0 = () => randUnit(open), okU = () => units(open).length > 0;
   // « la jouer en direct » : lance la journée avec le bon décor
-  const live = (u, th, l) => u.rs && u.rs.srv && u.rs.srv.t === S.t ? [] : [{l: '🔥 ' + (l || 'Vivre cette journée en direct'), s: 'Une journée entière, au doigt', f: () => { visit(u); setTimeout(() => { if (S && S.co && !GM && !DY && unitById(u.id)) svcOpen(u.id, {th}); }, 80); return null; }}];
+  const live = (u, th, l) => !isMine(u) || (u.rs && u.rs.srv && u.rs.srv.t === S.t) ? [] : [{l: '🔥 ' + (l || 'Vivre cette journée en direct'), s: 'Une journée entière, au doigt', f: () => { visit(u); setTimeout(() => { if (S && S.co && !GM && !DY && unitById(u.id)) svcOpen(u.id, {th}); }, 80); return null; }}];
   // ----- Les gros moments -----
   B('euro', 1.7, 30, () => { const u = U0(); return M('💸', 'resto', 'Le burger à un euro', `Une affiche circule partout : « Le burger à 1 €, aujourd’hui seulement ». Avec ton logo. Ta signature. Et une photo de toi, enfant. Il y a quatre mille personnes devant ${UN(u)}.`, [
     ...live(u, 'promo', 'Affronter la foule en direct'),

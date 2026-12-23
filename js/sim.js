@@ -14,10 +14,9 @@ const cty = u => ALLC[CITIES[u.city].k] || ALLC.fr;
 function wageCost(u) { return 2300 * S.eco.infl * (cty(u).w || 1) * [1, 1.06, 1.15][u.wage || 0]; }
 function capFactor(u) { return (0.72 + 0.28 * u.eq / 100) * (u.late ? 1.08 : 1); }
 
-// Le patron qui gère seul (sans job, pas en prison, 2 points de vente max sans directeur) bosse lui-même dans le premier : un salaire d'équipier en moins
+// Le patron (sans job, pas en prison) bosse lui-même dans son premier resto, pour toujours : un salaire d'équipier en moins
 function bossOnSite(u) {
-  const co = S.co; if (!co || S.job || S.crime.prison > 0 || u.mgr) return false;
-  const free = co.units.filter(x => !x.mgr); return free.length <= 2 && free[0] === u;
+  return !!S.co && !S.job && !(S.crime.prison > 0) && isMine(u);
 }
 function calcUnit(u, over) {
   const co = S.co, K = KINDS[u.kind], C = CITIES[u.city], L = LOCS[u.loc], b = unitBrand(u), CC = CONCEPTS[b.cc];
@@ -56,7 +55,7 @@ function calcUnit(u, over) {
   if (co.nego && co.nego.m > 0) fm *= 1 - co.nego.v; fm *= M.food;
   const food = served * CC.t * CC.f * fm;
   const w = wageCost(u);
-  const paid = Math.max(0, crew - (bossOnSite(u) ? 1 : 0));
+  const paid = Math.max(0, crew - (bossOnSite(u) || (mgr && !isMine(u) && (u.kind === 'truck' || u.kind === 'snack')) ? 1 : 0));   // dans un petit resto, le directeur met la main à la pâte
   const staff = paid * w * (1 - S.crime.black * 0.4) + crew * [0, 45, 110][u.train || 0] * S.eco.infl + (mgr ? mgr.sal : 0) + (u.late ? paid * w * 0.06 : 0) + M.cost;
   const rent = unitRent(u);
   const other = 0.075 * ca + K.fx * S.eco.infl * (u.closed > 0 || u.build > 0 ? 0.5 : 1) + (u.xc || 0);
@@ -153,13 +152,13 @@ function subsMonth() { let inc = 0; for (const k in S.co.subs) { const r = S.riv
 function companyMonth() {
   const co = S.co; if (!co) return null;
   const R = {ca: 0, ebe: 0, clients: 0, n: co.units.length};
-  const unmanaged = co.units.filter(u => !u.mgr).length;
-  const solo = unmanaged <= 2 && S.crime.prison <= 0;
-  for (const u of co.units) { restoPre(u); if (u.auto !== false && !(u.build > 0)) autoCrew(u); const r = calcUnit(u), bd = u.build > 0; stepUnit(u, r, !u.mgr && solo); if (!bd) restoMonth(u, r); R.ca += r.ca; R.ebe += r.ebe; R.clients += r.served; }
+  const here = S.crime.prison <= 0;   // le premier resto a son patron, les autres ont (ou pas) leur directeur
+  for (const u of co.units) { restoPre(u); if (u.auto !== false && !(u.build > 0)) autoCrew(u); const r = calcUnit(u), bd = u.build > 0; stepUnit(u, r, here && isMine(u)); if (!bd) restoMonth(u, r); R.ca += r.ca; R.ebe += r.ebe; R.clients += r.served; }
   brandMonth();
   if (co.nego && --co.nego.m <= 0) co.nego = null;
   const n = co.units.length + (co.fr ? co.fr.u * 0.15 : 0);
   R.hq = n <= 2 ? 0 : (2500 + 1200 * (n - 2)) * S.eco.infl * (co.upg.logiciel ? 0.7 : 1);
+  R.hq += sum(zonL(), p => p.sal);
   R.fr = co.fr ? frMonth() : 0;
   R.intl = intlMonth();
   R.subs = subsMonth();
@@ -190,6 +189,7 @@ function companyMonth() {
     if (co.neg === 2) pushModal(bankWorryModal());
     else if (co.neg >= 5 && co.cash < -(R.ca * 0.4 + 25000)) pushModal(bankruptcyModal());
   }
+  dirsMonth();
   return R;
 }
 

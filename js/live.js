@@ -14,7 +14,7 @@ function LIVE_H() {
     tsub: d => { TSUB = d.k; render(); subTop(); if (d.k === 'chat') toChat(); }, tunit: d => { S.tu = d.id; render(); }, tchat: d => { S.tab = 'team'; TSUB = 'chat'; S.tu = d.id; render(); toTop(); toChat(); },
     chat: d => { chatReply(d.k, +d.i, +d.o); done(); }, dec: d => { decDo(d.k, +d.i, +d.o); done(); }, rum: d => { rumorDo(+d.i); done(); }, iss: d => { issueDo(+d.i); done(); }, camp: d => done(campDo(d.k)),
     medi: d => open1(mediModal(d.x, d.y)), meet: d => open1(meetModal(d.id)), eom: d => open1(eomModal(unitById(d.id))),
-    post: d => open1(postModal(d.u, d.k)), plan: d => { const u = unitById(d.u); if (u) u.plan = d.k; done(); }, jpost: d => { S.job.post = d.k; done(); }, cvs: d => open1(cvModal(unitById(d.id))), recm: d => open1(recruitModal(d.id)),
+    post: d => open1(postModal(d.u, d.k)), plan: d => { const u = unitById(d.u); if (u) u.plan = d.k; done(); }, jpost: d => { S.job.post = d.k; done(); }, cvs: d => open1(cvModal(unitById(d.id))), recm: d => open1(hireModal(unitById(d.id))),
     // resto
     rtab: d => { RSUB = d.k; render(); subTop(); }, amen: () => edOpen(curU()), lvbig: () => { LVB.big = !LVB.big; render(true); },
     in: d => { const i = d.k.indexOf(':'), t = i < 0 ? d.k : d.k.slice(0, i), v = d.k.slice(i + 1), u = viewU(); if (t === 'p') return open1(personModal(v)); if (t === 'c') return toast(custSay(u, +v)); if (t === 's') return open1(surModal(u)); if (t === 'r') { open1(regModal(u, v)); return; }
@@ -23,7 +23,7 @@ function LIVE_H() {
     spot: d => { const u = viewU(); if (u) { spotDo(u, +d.i); done(); } },
     eqm: d => open1(eqModal(curU(), d.k)), mnt: d => { curU().rs.mnt = +d.v; done(); }, zclean: d => { const u = curU(), R = u.rs; S.used['zc' + u.id + d.k] = 1; R.z[d.k] = clamp(R.z[d.k] + 16); u.clean = clamp(zAvg(R)); R.sp = (R.sp || []).filter(x => x.z !== d.k); S.stress = clamp(S.stress + 0.5); done('🧼 ' + ZN[d.k][0] + ' : ça brille.'); },
     hyg: () => open1(hygModal(curU(), 0, 0)), gnet: () => { const u = curU(); S.co.cash -= Math.round(2000 * sc(u)); cleanAdd(u, 25); u.rs.sp = (u.rs.sp || []).slice(0, 1); done('🧽 Une équipe de six personnes et zéro pitié. Impeccable.'); },
-    oauto: d => { curU().rs.auto = d.v === '1'; done(); }, ord: d => { curU().rs.ord[d.k] = +d.v; done(); }, sup: d => open1(supModal(d.k)), hl: d => { curU().rs.hl = d.v || null; done(); },
+    oauto: d => { const R = curU().rs; R.auto = d.v === '1'; R.back = 0; done(); }, ord: d => { const R = curU().rs; R.ord[d.k] = +d.v; R.back = 0; done(); }, sup: d => open1(supModal(d.k)), hl: d => { curU().rs.hl = d.v || null; done(); },
     reg: d => open1(regModal(curU(), d.k)), rvr: d => { revReply(curU(), +d.i, +d.o); done(); }, promo: d => { const R = curU().rs; R.promo = R.promo === d.k ? null : d.k; done(); }, facem: () => open1(faceModal(curU())), hood: d => done(hoodDo(curU(), d.k, +d.i)), hopen: d => { HOP = HOP === d.k ? null : d.k; render(); }, chg: d => done(chClaim(curU(), +d.i)),
     uch: d => { const u = curU(), c = unitModal(u.id).choices[+d.i]; if (!c || c.dis) return; const r = c.f(); if (r && typeof r === 'object' && r.title) Q.unshift(r); done(typeof r === 'string' ? r : ''); },
     // carte

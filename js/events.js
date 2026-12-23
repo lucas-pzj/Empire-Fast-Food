@@ -3,13 +3,14 @@
 const isEmp = () => !!S.job && S.crime.prison <= 0;
 const isBoss = () => !!(S.co && S.co.units.length) && S.crime.prison <= 0;
 const units = f => S.co ? S.co.units.filter(f || (() => true)) : [];
-const randUnit = f => { const a = units(f); return a.length ? pick(a) : null; };
+// ce qui arrive arrive surtout chez toi : dans les autres restos, c'est le directeur qui encaisse
+const randUnit = f => { const a = units(f), h = homeU(); return !a.length ? null : h && a.includes(h) && chance(0.62) ? h : pick(a); };
 const UN = u => '<b>' + esc(unitName(u)) + '</b>';
 const CN = u => CITIES[u.city].n;
 const sc = u => Math.max(0.4, KINDS[u.kind].cap / 15500);
 const csc = () => Math.max(1, Math.sqrt(S.co ? S.co.units.length : 1));
 const mate = () => S.job ? PP(pick(S.job.mates)) : null;
-const crewP = t => { const a = crewChars().filter(p => !t || p.trait === t); return a.length ? pick(a) : null; };
+const crewP = t => { const a = homeCrew().filter(p => !t || p.trait === t); return a.length ? pick(a) : null; };
 const ownB = () => S.co && S.co.brand;
 const prod = () => { const b = ownB(); return b && b.items.length ? pick(b.items) : b ? CONCEPTS[b.cc].n.toLowerCase() : 'menu'; };
 const rr = k => RIVALS[k].n;
@@ -107,7 +108,7 @@ function inherit(k) {
   S.cash = Math.max(0, S.cash) * 0.75; S.inv.livret *= 0.75; S.inv.etf *= 0.75; S.inv.crypto *= 0.75;
   S.name = k.n; S.gen = (S.gen || 1) + 1; S.age = Math.max(18, kidAge(k));
   S.health = 90; S.happy = 50; S.stress = 30; S.rep = Math.max(8, S.rep * 0.5); S.skill = Math.max(18, S.skill * 0.4); S.perf = 55; S.heat = 0; S.addict = 0;
-  S.job = null; S.edu = {done: {}, cur: null}; for (const id in S.ppl) if (!['crew', 'mgr'].includes(S.ppl[id].role)) delete S.ppl[id]; S.psk = null; S.look = ri(0, LOOKS.length - 1); S.bff = null; S.recs = {}; S.cand = null; if (S.chat) delete S.chat.job; S.partner = null; S.married = false; S.wantKid = false;
+  S.job = null; S.edu = {done: {}, cur: null}; for (const id in S.ppl) if (!['crew', 'mgr', 'zon'].includes(S.ppl[id].role)) delete S.ppl[id]; S.psk = null; S.look = ri(0, LOOKS.length - 1); S.bff = null; S.recs = {}; S.cand = null; if (S.chat) delete S.chat.job; S.partner = null; S.married = false; S.wantKid = false;
   S.kids = []; S.crime = {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: true}; S.mil = newMil();
   if (S.co && S.co.pay > 20000) S.co.pay = 20000;
   logm('🧬 ' + k.n + ' reprend le flambeau (génération ' + S.gen + ').'); ach('heir');
@@ -303,7 +304,7 @@ const EVENTS = [
   {id: 'pricewar', w: 1, cd: 12, c: () => isBoss() && ownB() && ownUnits().length >= 4, m: () => { const k = otherRival(''); return {e: '🏷️', cat: 'resto', title: 'Guerre des prix', text: `${esc(rr(k))} lance des menus à 4,99 € partout en France. Tes clients hésitent.`,
     choices: [{l: 'Tu baisses tes prix d’un cran', f: () => { const i = PRICES.indexOf(S.co.brand.P); if (i > 0) S.co.brand.P = PRICES[i - 1]; return 'Tu t’alignes, la marge en prend un coup.'; }},
       {l: 'Tu tiens tes prix', f: () => { for (const u of ownUnits()) u.boost -= 0.12; return 'Tu perds un peu de monde le temps que ça passe.'; }}]}; }},
-  {id: 'idee', w: 1.2, cd: 10, c: () => isBoss() && ownB() && crewChars().length > 0, m: () => { const p = crewP(); const idea = pick(['tacos au maroilles', 'burger raclette', 'nuggets au piment coréen', 'milkshake Kinder', 'frites truffe', 'wrap merguez-harissa', 'bowl tikka', 'cookie géant fourré']);
+  {id: 'idee', w: 1.2, cd: 10, c: () => isBoss() && ownB() && crewP(), m: () => { const p = crewP(); const idea = pick(['tacos au maroilles', 'burger raclette', 'nuggets au piment coréen', 'milkshake Kinder', 'frites truffe', 'wrap merguez-harissa', 'bowl tikka', 'cookie géant fourré']);
     return {e: '💡', cat: 'team', title: 'L’idée de ' + first(p), text: `${esc(p.n)} propose un nouveau produit : le <b>${esc(idea)}</b>. Il jure que ça va tout casser.`,
       choices: [{l: 'On teste', s: fmt(5000), f: () => { coPay(5000); if (chance(0.5 + (S.co.upg.labo ? 0.15 : 0))) { S.co.brand.items.push(cap1(idea)); for (const u of ownUnits()) u.boost += 0.1; p.loyal = clamp(p.loyal + 10); return ok('Carton ! Le ' + idea + ' entre à la carte.', {N: 2}); } return 'Personne n’en veut. Ça finit en repas du personnel.'; }},
         {l: 'Pas maintenant', f: () => { p.loyal = clamp(p.loyal - 6); return first(p) + ' est déçu.'; }}]}; }},
@@ -320,9 +321,9 @@ const EVENTS = [
     return {e: '📣', cat: 'team', title: 'Section syndicale', text: `${esc(p.n)} veut monter une section syndicale dans ${UN(u)}.`,
       choices: [{l: 'Tu joues le jeu du dialogue', f: () => { u.morale = clamp(u.morale + 6); return 'Réunions mensuelles, ambiance apaisée.'; }},
         {l: 'Tu lui mets la pression', s: 'Illégal', f: () => { u.morale = clamp(u.morale - 8); if (chance(0.4)) { coPay(15000); return ok('Discrimination syndicale : condamné aux prud’hommes.', {rep: -4}); } return ok('Il lâche l’affaire… pour l’instant.', {heat: 3}); }}]}; }},
-  {id: 'promoteCrew', w: 1, cd: 12, c: () => isBoss() && crewP('machine') && S.co.units.length >= 2 && S.co.units.some(u => !u.mgr && u.kind !== 'truck'), m: () => { const p = crewP('machine'), u = S.co.units.find(x => !x.mgr && x.kind !== 'truck');
+  {id: 'promoteCrew', w: 1, cd: 12, c: () => isBoss() && crewP('machine') && noDir().some(u => !(u.build > 0)), m: () => { const p = crewP('machine'), u = noDir().find(x => !(x.build > 0));
     return {e: '🌟', cat: 'team', title: first(p) + ' veut monter', text: `${esc(p.n)}, « la machine », te demande de devenir directeur de ${UN(u)}.`,
-      choices: [{l: 'Tu lui donnes sa chance', s: fmt(Math.round(3200 * mgrScale(u) * S.eco.infl)) + '/mois', f: () => { p.role = 'mgr'; p.comp = ri(55, 78); p.loyal = 88; p.honest = ri(70, 95); p.sal = Math.round(3200 * mgrScale(u) * S.eco.infl); p.unit = u.id; u.mgr = p.id; mkPerson('crew', {trait: pick(TRAITS).k, unit: u.id}); return first(p) + ' devient directeur. Fierté dans toute l’équipe !'; }},
+      choices: [{l: 'Tu lui donnes sa chance', s: fmt(Math.round(3200 * mgrScale(u) * S.eco.infl)) + '/mois', f: () => { leaveTeamSoft(p); p.comp = ri(55, 78); p.loyal = 88; p.honest = ri(70, 95); p.sal = Math.round(3200 * mgrScale(u) * S.eco.infl); p.unit = null; setDir(u, p); return first(p) + ' devient directeur. Fierté dans toute l’équipe !'; }},
         {l: 'Pas encore', f: () => { p.loyal = clamp(p.loyal - 8); return 'Il est déçu, mais il attend son tour.'; }}]}; }},
   {id: 'canicule', w: 1, cd: 12, c: () => isBoss() && S.m >= 5 && S.m <= 7, m: () => ({e: '🥵', cat: 'resto', title: 'Canicule', text: 'Il fait 39 °C. Les gens fuient les cuisines chaudes et se ruent sur les boissons glacées et les food trucks.',
     choices: [{l: 'Clim à fond, boissons en promo', s: fmt(Math.round(1500 * csc())), f: () => { coPay(Math.round(1500 * csc())); for (const u of units()) u.boost += u.kind === 'truck' ? 0.2 : 0.08; return 'Les ventes de boissons explosent.'; }}]})},
@@ -346,7 +347,7 @@ const EVENTS = [
       {l: 'Tu continues, pas le choix', f: () => ok('Ton corps n’a pas dit son dernier mot.', {health: -12, stress: -5})}]})},
   {id: 'rencontre', w: 1.4, cd: 8, c: () => !S.partner && S.age < 62 && S.crime.prison <= 0, m: () => { const p = mkPerson('crush', {age: clamp(S.age + ri(-5, 5), 18, 80)});
     return {e: '💘', cat: 'life', title: 'Coup de cœur', text: `En soirée, tu rencontres ${esc(p.n)}. Le courant passe direct.`,
-      choices: [{l: 'Tu prends son numéro', f: () => { if (chance(0.55 + S.rep / 300)) { p.role = 'partner'; p.rel = 55; S.partner = p.id; ach('love'); logm('💘 En couple avec ' + p.n); return ok('Vous sortez ensemble !', {happy: 10}); } delete S.ppl[p.id]; return 'Elle/il ne t’a jamais rappelé.'; }},
+      choices: [{l: 'Tu prends son numéro', f: () => { if (chance(0.55 + S.rep / 300)) { p.role = 'partner'; p.rel = 55; S.partner = p.id; ach('love'); logm('💘 En couple avec ' + p.n); return ok('Vous sortez ensemble !', {happy: 10}); } delete S.ppl[p.id]; return (p.g === 'f' ? 'Elle' : 'Il') + ' ne t’a jamais rappelé.'; }},
         {l: 'Pas le moment', f: () => { delete S.ppl[p.id]; return 'Le business d’abord.'; }}]}; }},
   {id: 'bebe', w: 1.2, cd: 12, c: () => S.partner && !S.wantKid && S.kids.length < 4 && S.age < 50 && (PP(S.partner) || {rel: 0}).rel > 50, m: () => { const p = PP(S.partner); return {e: '🍼', cat: 'life', title: 'Un bébé ?', text: `${esc(p.n)} aimerait fonder une famille avec toi.`,
     choices: [{l: 'Oui, on se lance !', f: () => { S.wantKid = true; p.rel = clamp(p.rel + 10); return 'L’aventure commence.'; }},
