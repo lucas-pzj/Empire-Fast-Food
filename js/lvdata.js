@@ -35,12 +35,13 @@ function dayTheme(u, free) {
 function dyMk(Z) { const D = DY, t = D && D.th; if (!t) return null; const o = {}; if (t.kids && Math.random() < 0.55) { o.n = 3 + (Math.random() < 0.4 ? 1 : 0); o.kids = 1; } if (t.duo) { o.n = 2; o.adult = 1; } o.dress = t; return o; }
 
 // ---------- Déroulé ----------
+// les galères du jour : jamais plus que ce que la durée choisie supporte
+const dyRead = k => /dyModal/.test(String(DIN[k].go));
 function dyPlan(D) {
-  const Z = D.Z, c = D.c, L = [], n = {truck: 3, snack: 4, resto: 4, drive: 5, flagship: 5}[c.kind] || 4, used = {}, fr = c.staff.filter(s => !s.me).length; Z.mk = dyMk; let at = 70;
-  const forced = (D.th.inc || []).slice(), pool = Object.keys(DIN).filter(k => !DIN[k].f && (!DIN[k].c || DIN[k].c(D)));
-  for (let i = 0; i < n; i++) { let k = i % 2 === 0 && forced.length ? forced.shift() : null; if (k && DIN[k].c && !DIN[k].c(D)) k = null; if (!k) { let W = 0; const w = pool.map(q => { const v = used[q] ? 0 : (DIN[q].w ? DIN[q].w(D) : 1); W += v; return v; }); let v = Math.random() * W; for (let j = 0; j < pool.length; j++) { v -= w[j]; if (v <= 0) { k = pool[j]; break; } } } if (!k) continue; used[k] = 1; L.push({at: at + Math.random() * 40, k}); at += 560 / n; }
-  for (const k of forced) if (!DIN[k].c || DIN[k].c(D)) L.push({at: 120 + Math.random() * 420, k});
-  if (D.u) { const R = D.u.rs.regs.slice().sort((a, b) => (b.at <= S.t && b.s < REGS[b.k].s.length ? 1 : 0) - (a.at <= S.t && a.s < REGS[a.k].s.length ? 1 : 0)); R.slice(0, 3).forEach((g, i) => L.push({at: 45 + i * 190 + Math.random() * 90, k: 'reg', g})); }
+  const Z = D.Z, c = D.c, U = D.du, L = [], used = {}, fr = c.staff.filter(s => !s.me).length; Z.mk = dyMk; let md = U.m, n = U.i;
+  if (D.u && n) { const due = D.u.rs.regs.filter(g => g.at <= S.t && g.s < REGS[g.k].s.length).length, R = U.g >= 1 ? Math.min(2, D.u.rs.regs.length) : due && Math.random() < U.g ? 1 : 0; for (let i = 0; i < R; i++) L.push({at: DLEN * (0.07 + 0.42 * i + Math.random() * 0.12), k: 'reg'}); if (R && U.i > 1) n -= 1; else if (R) n = 0; }
+  const forced = (D.th.inc || []).filter(k => DIN[k] && (U.m || !dyRead(k)) && (!DIN[k].c || DIN[k].c(D))), pool = Object.keys(DIN).filter(k => !DIN[k].f && (!DIN[k].c || DIN[k].c(D))); if (forced.length) n = Math.max(1, n);
+  for (let i = 0; i < n; i++) { let k = forced.length ? forced.shift() : null; if (!k) { let W = 0; const w = pool.map(q => { const v = used[q] || (md < 1 && dyRead(q)) ? 0 : (DIN[q].w ? DIN[q].w(D) : 1); W += v; return v; }); let v = Math.random() * W; for (let j = 0; j < pool.length; j++) { v -= w[j]; if (w[j] && v <= 0) { k = pool[j]; break; } } } if (!k) continue; used[k] = 1; if (dyRead(k)) md--; L.push({at: DLEN * (0.12 + 0.66 * (i + Math.random() * 0.55) / n), k}); }
   return L.sort((a, b) => a.at - b.at);
 }
 function dyGo(k, o) { const D = DY, def = DIN[k]; if (!def) return; const p = k === 'reg' ? null : o; let I; try { I = def.go(D, p); } catch (e) { I = null; } if (!I) return; I.k = k; I.t = 0; D.I.push(I); if (!I.good) sfx('alarm'); else sfx('porte'); if (I.msg) dyMsg(I.ic || I.me || '📢', I.msg, I.good ? 'g' : 'r'); }

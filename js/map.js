@@ -87,7 +87,7 @@ function atkModal(c) {
   if (a.tx == null) a.tx = ri(0, ATKT.length - 1); const tried = a.try === S.t ? 'Tu as déjà tenté ça ce mois-ci' : false;
   return {e: '⚔️', cat: 'resto', title: n + ' attaque ' + C, text: `<p>${ATKT[a.tx]}</p><p class="mut sm">Tant que ça dure, tes restos de ${esc(C)} perdent 8 % de clients.</p>`, choices: [
     {l: 'Riposter avec une grosse promo', s: fmt(cost), dis: S.co.cash < cost ? 'Trésorerie insuffisante' : tried, f: () => { a.try = S.t; S.co.cash -= cost; if (chance(0.78)) { atkEnd(c, true); return 'Leur file s’est vidée dans la tienne. ' + n + ' remballe ses affiches.'; } return 'Ça n’a pas suffi. Leur frite géante danse encore devant chez toi.'; }},
-    ...(u && !(u.rs && u.rs.srv && u.rs.srv.t === S.t) ? [{l: '🔥 Gagner la bataille au comptoir', s: 'Une journée en direct à jouer : il faut 60 sur 100', f: () => { visit(u); M.duel = {c, u: u.id}; setTimeout(() => { if (S && S.co && !GM && !DY && unitById(u.id)) svcOpen(u.id); }, 80); return null; }}] : []),
+    ...(u && !(u.rs && u.rs.srv && u.rs.srv.t === S.t) ? [{l: '🔥 Gagner la bataille au comptoir', s: 'Une journée en direct, courte ou longue : il faut 60 sur 100', f: () => { visit(u); M.duel = {c, u: u.id}; setTimeout(() => { if (S && S.co && !GM && !DY && unitById(u.id)) svcOpen(u.id); }, 80); return null; }}] : []),
     {l: 'Compter sur tes habitués', s: 'Gratuit · ta note : ' + NF1.format(R) + '/5', dis: tried, f: () => { a.try = S.t; if (chance(clamp((R - 2.9) / 1.9, 0.08, 0.85))) { atkEnd(c, true); return 'Tes habitués ont lancé une pétition. Et mangé deux fois plus. ' + n + ' a compris.'; } return 'Ils t’aiment bien. Mais moitié prix, c’est moitié prix.'; }},
     {l: 'Laisser passer l’orage', s: 'Encore ' + a.t + ' mois'}]};
 }

@@ -327,7 +327,7 @@ const GUIDE = [
   ['👥', 'Les gens', 'Chacun a son caractère, son humeur et sa mémoire. Discute pour découvrir ce qu’il aime. Un ❗ veut dire qu’on a un truc important à te dire. Les proches restent dans ton carnet et peuvent te suivre… ou ouvrir en face.'],
   ['❤️', 'Ton resto', 'Le premier que tu ouvres, tu le gères toi-même, à vie. Dans la vue, tout se touche : gens, clients, matos, taches.'],
   ['🧑‍💼', 'Tes directeurs', 'Tous tes autres restos ont un directeur. Un bon te fait gagner de l’argent, un mauvais fait des bêtises. On t’appelle seulement pour les grosses galères et les grosses dépenses. À partir de quatre restos, prends un directeur régional.'],
-  ['🔥', 'Journée en direct', 'De 11 h à 23 h, dans ton resto à toi. Prends un poste quand tu veux et cours régler les galères. Une seule compte par mois, les autres sont pour le record.'],
+  ['🔥', 'Journée en direct', 'Rapide, normale ou longue : tu choisis avant d’ouvrir. Prends un poste quand tu veux et règle les galères. Pas envie ? L’équipe la joue sans toi et tu lis le résumé. Une seule compte par mois.'],
   ['📦', 'Stocks', 'La prévision du mois dit de quoi tu vas manquer. Commande juste, ou laisse la commande type.'],
   ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Nouveaux produits, campagnes de pub et bonnes notes la font grimper.'],
   ['🗺️', 'La carte', 'Chaque ville prend la couleur de celui qui y sert le plus de monde. Touche une ville pour voir ce qu’il te manque et y ouvrir un resto. Une ville à toi remplit mieux tes restos, mais les rivaux contre-attaquent.'],
