@@ -82,7 +82,7 @@ function brandColor() {
       if (!S.co) S.co = newCompany();
       S.co.brand = mkBrand(W.b.name, W.b.cc, c.k); ach('brand'); logm('🎨 Naissance de la marque ' + W.b.name);
       if (W.b.unit) { W.o = {br: 'own', ctry: S.ctry || 'fr'}; return openStep2(); }
-      return '🎨 ' + W.b.name + ' est née !'; }})).concat([{l: 'Annuler'}])};
+      return mkOf() ? mkBorn() : '🎨 ' + W.b.name + ' est née !'; }})).concat([{l: 'Annuler'}])};
 }
 
 // ---------- Ouvrir un point de vente (assistant) ----------
@@ -186,7 +186,7 @@ function usetOps(u) {
 function unitModal(id) {
   const u = S.co && S.co.units.find(x => x.id === id); if (!u) return null;
   const b = unitBrand(u), r = calcUnit(u), mgr = PP(u.mgr);
-  const html = `<div class="uscene">${typeof scene === 'function' ? scene({kind: u.kind, c1: b.c1, c2: b.c2, name: b.name, crowd: Math.min(9, Math.round(r.served / KINDS[u.kind].cap * 9)), closed: u.closed > 0, build: u.build > 0}) : ''}</div>` + unitInfo(u) + usetTeam(u) + usetOps(u);
+  const html = `<div class="uscene">${typeof scene === 'function' ? scene({...scOf(u), crowd: Math.min(9, Math.round(r.served / KINDS[u.kind].cap * 9)), closed: u.closed > 0, build: u.build > 0}) : ''}</div>` + unitInfo(u) + usetTeam(u) + usetOps(u);
   const ch = [];
   ch.push({l: '🧽 Grand nettoyage', s: fmt(Math.round(2000 * sc(u))), dis: S.co.cash < 2000 * sc(u) ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(2000 * sc(u)); cleanAdd(u, 25); if (u.rs) u.rs.spT = -1; return 'keep'; }});
   ch.push({l: '🔧 Rénover le resto', s: fmt(Math.round(u.inv * 0.15)) + ' · équipement à neuf, note +', dis: u.eq > 85 ? 'Le matos est encore bon' : S.co.cash < u.inv * 0.15 ? 'Trésorerie insuffisante' : false, f: () => { S.co.cash -= Math.round(u.inv * 0.15); renov(u); u.R = clamp(u.R + 0.15, 1, 5); u.boost -= 0.2; return 'keep'; }});
@@ -227,7 +227,7 @@ act('rd', {l: 'Lancer un programme de recherche', d: 'Un produit test et la qual
 const CAMPAIGNS = [
   {k: 'tiktok', n: 'Campagne TikTok', e: '📱', p: 20000, b: 3}, {k: 'affiche', n: 'Affichage en ville', e: '🪧', p: 90000, b: 6},
   {k: 'radio', n: 'Spots radio', e: '📻', p: 250000, b: 9}, {k: 'tv', n: 'Pub à la télé', e: '📺', p: 700000, b: 14}, {k: 'foot', n: 'Sponsor d’un club de foot', e: '⚽', p: 2500000, b: 20}];
-act('pub', {l: 'Lancer une campagne de pub', d: 'Notoriété et clients en plus', menu: true, max: 99, ok: hasBrand, f: () => ({e: '📣', cat: 'resto', title: 'Campagne de pub', text: `<p class="mut">Notoriété actuelle de ${esc(S.co.brand.name)} : ${Math.round(S.co.brand.N)}/100. L’effet d’une campagne s’estompe en quelques mois.</p>`,
+act('pub', {l: 'Lancer une campagne de pub', d: 'Notoriété et clients en plus', menu: true, max: 99, ok: hasBrand, f: () => mkOf() ? (mkOpen('pub'), null) : ({e: '📣', cat: 'resto', title: 'Campagne de pub', text: `<p class="mut">Notoriété actuelle de ${esc(S.co.brand.name)} : ${Math.round(S.co.brand.N)}/100. L’effet d’une campagne s’estompe en quelques mois.</p>`,
   choices: CAMPAIGNS.map(c => ({l: c.e + ' ' + c.n, s: fmt(c.p * S.eco.infl), dis: S.co.cash < c.p * S.eco.infl ? 'Trésorerie insuffisante' : S.t - (S.co.lastCamp ?? -99) < 3 ? 'Une campagne tous les 3 mois maximum' : false, f: () => {
     S.co.lastCamp = S.t; S.co.cash -= c.p * S.eco.infl; let b = c.b; if (c.k === 'tiktok' && chance(0.25)) { b += 6; ach('viral'); }
     S.co.brand.camp = Math.max(S.co.brand.camp || 0, b); S.co.brand.N = clamp(S.co.brand.N + b * 0.1, 0, 99); logm('📣 ' + c.n + ' lancée'); return c.k === 'tiktok' && b > 3 ? '🚀 Ta campagne TikTok est devenue virale !' : c.n + ' lancée !'; }})).concat([{l: 'Fermer'}])})});

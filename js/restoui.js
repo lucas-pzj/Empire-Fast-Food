@@ -5,7 +5,7 @@ const RTABS = [['vue', '👀', 'Vue'], ['eq', '👥', 'Équipe'], ['carte', '�
 const bdg = n => n > 0 ? `<em class="bdg">${n > 9 ? '9+' : n}</em>` : '';
 const subTabs = (a, L, cur, cls) => `<div class="subt ${cls || ''}">${L.map(([k, e, l, n]) => `<button data-a="${a}" data-k="${k}" class="${cur === k ? 'on' : ''}" aria-pressed="${cur === k}"><i>${e}</i><span>${l}</span>${bdg(n)}</button>`).join('')}</div>`;
 const barC = v => v >= 60 ? 'var(--good)' : v < 35 ? 'var(--bad)' : 'var(--mus)';
-function openUnit(id, sub) { const u = unitById(id); if (!u) return false; S.tab = 'work'; S.rv = id; RSUB = sub || 'vue'; INEDIT = false; return true; }
+function openUnit(id, sub) { const u = unitById(id); if (!u) return false; mkClose(); S.tab = 'work'; S.rv = id; RSUB = sub || 'vue'; INEDIT = false; return true; }
 const viewU = () => S.tab === 'work' && S.rv ? unitById(S.rv) : null;
 const regDue = u => u.rs ? u.rs.regs.filter(g => g.s < REGS[g.k].s.length && g.at <= S.t).length : 0;
 const revOpen = u => u.rs ? u.rs.rev.filter(v => !v.r && S.t - v.t <= 2).length : 0;
@@ -14,15 +14,15 @@ const chOk = u => u.rs ? u.rs.ch.filter(c => c.ok).length : 0;
 const brkN = u => u.rs ? Object.keys(u.rs.brk).length : 0;
 const lively = u => isMine(u) && u.live && !(u.build > 0) && S.t - (u.seen == null ? -9 : u.seen) <= 2;
 function unitBadge(u) { return lively(u) && !JAILED() ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) + teamOf(u).filter(storyDue).length + chatUnread(u.id) : 0; }
-function workBadge() { if (JAILED()) return 0; if (S.job) return decOpen('job') + (S.job.sur && !S.job.sur.d ? 1 : 0); return S.co ? sum(S.co.units, u => lively(u) ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) : 0) + urgN() : 0; }
+function workBadge() { if (JAILED()) return 0; if (S.job) return decOpen('job') + (S.job.sur && !S.job.sur.d ? 1 : 0); return S.co ? sum(S.co.units, u => lively(u) ? surN(u) + decOpen(u.id) + regDue(u) + chOk(u) + brkN(u) : 0) + urgN() + netTodo() : 0; }
 
 function unitHeader(u) {
   if (S.story) return sgHeader();
   const b = unitBrand(u), U = S.co.units, i = U.indexOf(u);
-  return `<header class="top uh"><div class="wrap"><div class="row"><button class="hb" data-a="uback" aria-label="Retour à tous les restos">‹</button><div class="logo" style="background:${b.c2};color:${b.c1}">${KINDS[u.kind].e}</div><div class="who"><div class="nm">${esc(unitName(u))}</div><div class="sub">${stars(u.R)} · 🧼 ${Math.round(u.clean)} · 💪 ${Math.round(u.morale)}</div></div>${U.length > 1 ? `<button class="hb" data-a="unit" data-id="${U[(i + 1) % U.length].id}" aria-label="Resto suivant">⇥</button>` : ''}</div><div class="sub2">🏢 Boîte : <b>${fmt(S.co.cash)}</b>${u.last && u.last.ca ? ` · 📈 Le mois : <b>${sfmt(u.last.ebe)}</b>` : ''}</div></div></header>`;
+  return `<header class="top uh"><div class="wrap"><div class="row"><button class="hb" data-a="uback" aria-label="Retour à tous les restos">‹</button>${mkU(u) ? `<div class="mklg">${logoSvg(mkU(u).logo, b.name, 44)}</div>` : `<div class="logo" style="background:${b.c2};color:${b.c1}">${KINDS[u.kind].e}</div>`}<div class="who"><div class="nm">${esc(unitName(u))}</div><div class="sub">${stars(u.R)} · 🧼 ${Math.round(u.clean)} · 💪 ${Math.round(u.morale)}</div></div>${U.length > 1 ? `<button class="hb" data-a="unit" data-id="${U[(i + 1) % U.length].id}" aria-label="Resto suivant">⇥</button>` : ''}</div><div class="sub2">🏢 Boîte : <b>${fmt(S.co.cash)}</b>${u.last && u.last.ca ? ` · 📈 Le mois : <b>${sfmt(u.last.ebe)}</b>` : ''}</div></div></header>`;
 }
 function restoPage(u) {
-  if (u.build > 0) return `<div class="scene">${scene({kind: u.kind, c1: unitBrand(u).c1, c2: unitBrand(u).c2, name: unitBrand(u).name, build: true})}</div>` + card('🏗️ En travaux', `<p>Ouverture dans <b>${u.build} mois</b>. Dès le premier jour, tu pourras entrer dedans, parler à l’équipe et tout toucher.</p>`) + card('⚙️ Réglages', ucheHtml(u));
+  if (u.build > 0) return `<div class="scene">${scene({...scOf(u), build: true})}</div>` + card('🏗️ En travaux', `<p>Ouverture dans <b>${u.build} mois</b>. Dès le premier jour, tu pourras entrer dedans, parler à l’équipe et tout toucher.</p>`) + card('⚙️ Réglages', ucheHtml(u));
   if (!isMine(u)) return mgdPage(u);
   visit(u); chCheck(u); const R = u.rs, T = [0, 0, 0, 0, brkN(u), regDue(u) + revOpen(u), 0, 0, chOk(u), 0]; T[0] = decOpen(u.id) + surN(u); T[1] = teamOf(u).filter(storyDue).length + chatUnread(u.id);
   const body = {vue: rVue, eq: x => S.story ? sgTeam(x) : unitTeamHtml(x), carte: rCarte, stock: rStock, matos: rMatos, cli: rCli, fete: rFete, quar: rQuar, def: rDef, regl: rRegl}[RSUB] || rVue;

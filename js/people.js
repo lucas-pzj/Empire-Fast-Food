@@ -113,7 +113,7 @@ const EXTRA = 44;   // niveau d'un renfort anonyme
 function postFit(p, k, n) { if (!p) return EXTRA; return (p.sk ? p.sk[k] || 40 : 45) * (0.62 + 0.38 * (p.nrj == null ? 70 : p.nrj) / 100) * (0.8 + 0.26 * (p.mood == null ? 60 : p.mood) / 100) * (n > 1 ? 0.84 : 1); }
 function boardFit(posts, map) { const cnt = {}; for (const k of posts) if (map[k]) cnt[map[k]] = (cnt[map[k]] || 0) + 1; return posts.map(k => ({k, p: PP(map[k]), v: postFit(PP(map[k]), k, cnt[map[k]] || 0)})); }
 function autoPosts(posts, team) {
-  const map = {}, load = {}, free = posts.slice(), T = team.filter(p => !(p.off > 0)); if (!T.length) return map;
+  const map = {}, load = {}, free = posts.slice(), T = team.filter(p => !(p.off > 0) && !inCost(p)); if (!T.length) return map;
   const all = []; for (const k of posts) for (const p of T) all.push([postFit(p, k, 1), k, p.id]); all.sort((a, b) => b[0] - a[0]);
   for (const round of [1, 2]) for (const [v, k, id] of all) if (free.includes(k) && (load[id] || 0) < round && v > (round === 1 ? 0 : EXTRA)) { map[k] = id; load[id] = (load[id] || 0) + 1; free.splice(free.indexOf(k), 1); }
   return map;
@@ -139,11 +139,11 @@ function uniq(T, p) { const list = p ? [p] : T; for (const q of list) for (let i
 // dessin dans une boîte 48×48 ; o.cap couleur de casquette, o.top couleur du t-shirt
 function faceIn(p, o) {
   o = o || {}; const x = faceBits(p), {h, f, st, sk, hc} = x;
-  const mood = o.mood != null ? o.mood : p.mood == null ? 60 : p.mood, top = o.top || ['#3b82c4', '#2f9e6a', '#7a4bd1', '#d6457f', '#e0701a', '#4a4a4a'][(h >>> 4) % 6];
+  const mood = o.mood != null ? o.mood : p.mood == null ? 60 : p.mood, top = o.u ? uniSkin(o.u) : o.top || ['#3b82c4', '#2f9e6a', '#7a4bd1', '#d6457f', '#e0701a', '#4a4a4a'][(h >>> 4) % 6];
   let s = '';
   if (f) s += [`<path d="M11 24c-1-14 27-14 26 0l2 15H9z" fill="${hc}"/>`, `<path d="M12 24c-1-13 25-13 24 0v9H12z" fill="${hc}"/>`, `<circle cx="24" cy="7" r="5.5" fill="${hc}"/>`, `<path d="M34 14c9 2 7 16 3 22l-5-9z" fill="${hc}"/>`, `<circle cx="13" cy="20" r="7" fill="${hc}"/><circle cx="35" cy="20" r="7" fill="${hc}"/><circle cx="14" cy="29" r="5.5" fill="${hc}"/><circle cx="34" cy="29" r="5.5" fill="${hc}"/>`, `<path d="M11 24c-1-14 27-14 26 0l1 11H10z" fill="${hc}"/>`][st];
   else if (x.long) s += `<path d="M12.4 19c-1.8 8-1.4 13 .2 16.5h22.8c1.6-3.5 2-8.5.2-16.5z" fill="${hc}"/>`;
-  s += `<path d="M7 48c0-9 7-12 17-12s17 3 17 12z" fill="${top}"/><rect x="20" y="31" width="8" height="8" rx="3" fill="${sk}"/><path d="M20 36q4 3 8 0v1.5q-4 3-8 0z" fill="rgba(0,0,0,.12)"/>`;
+  s += `<path d="M7 48c0-9 7-12 17-12s17 3 17 12z" fill="${top}"/><rect x="20" y="31" width="8" height="8" rx="3" fill="${sk}"/><path d="M20 36q4 3 8 0v1.5q-4 3-8 0z" fill="rgba(0,0,0,.12)"/>` + (o.u ? topSvg(o.u) : '');
   s += `<ellipse cx="24" cy="23" rx="10.5" ry="12" fill="${sk}"/><circle cx="13.6" cy="24" r="2.2" fill="${sk}"/><circle cx="34.4" cy="24" r="2.2" fill="${sk}"/>`;
   if (x.ear) s += `<circle cx="13.2" cy="27" r="1.2" fill="#f4c531" stroke="#a87b0c" stroke-width=".4"/>` + (f ? `<circle cx="34.8" cy="27" r="1.2" fill="#f4c531" stroke="#a87b0c" stroke-width=".4"/>` : '');
   // ce qui dépasse sur les côtés, même sous une casquette
@@ -153,7 +153,8 @@ function faceIn(p, o) {
   else if (x.beard === 'stub') s += `<path d="M13.6 24c0 14 20.8 14 20.8 0-1 5-4 3-6 3h-8.8c-2 0-5 2-6-3z" fill="${hc}" opacity=".26"/>`;
   else if (x.beard === 'goat') s += `<path d="M20.2 31.8q3.8 2 7.6 0l-1 2.9q-2.8 2-5.6 0z" fill="${hc}"/>`;
   const hair = f ? `<path d="M13 21c0-13 22-13 22 0-3-5-6-6.5-11-6.5S16 16 13 21z" fill="${hc}"/>` : [`<path d="M13 20c-1-13 23-13 22 0-2-5-5-6-11-6s-9 1-11 6z" fill="${hc}"/>`, `<path d="M13.5 18c1-9 20-9 21 0-3-3-18-3-21 0z" fill="${hc}" opacity=".85"/>`, `<g fill="${hc}"><circle cx="16" cy="14" r="4.5"/><circle cx="21" cy="11" r="5"/><circle cx="27" cy="11" r="5"/><circle cx="32" cy="14" r="4.5"/></g>`, `<path d="M13 19c-1-14 24-13 22 1-1-4-3-6-6-6-6 3-13 1-16 5z" fill="${hc}"/>`, `<path d="M13.4 18.5c-.8-4-.6-8 .6-10.3q1-2.2 3.6-2.7 6.400-1.300 12.8 0 2.600.5 3.6 2.7c1.200 2.300 1.400 6.300.6 10.3-1.400-3.6-3-5-5-5.300q-5.6-.8-11.2 0c-2 .3-3.6 1.700-5 5.300z" fill="${hc}"/>`, ''][st];
-  if (o.cap && x.cap === 'visor') s += hair + `<path d="M12.3 17.2q11.7-4.4 23.4 0v2.3q-11.7-3.6-23.4 0z" fill="${o.cap}"/><path d="M11.2 18.7q12.8-5 25.6 0-12.8-1.8-25.6 0z" fill="rgba(0,0,0,.3)"/>`;
+  if (o.u && o.u.hat !== 'std') s += (['calot', 'visor', 'rien'].includes(o.u.hat) ? hair : '') + uhatSvg(o.u.hat, o.u.hc, o.u.d);
+  else if (o.cap && x.cap === 'visor') s += hair + `<path d="M12.3 17.2q11.7-4.4 23.4 0v2.3q-11.7-3.6-23.4 0z" fill="${o.cap}"/><path d="M11.2 18.7q12.8-5 25.6 0-12.8-1.8-25.6 0z" fill="rgba(0,0,0,.3)"/>`;
   else if (o.cap) s += `<path d="M12.5 17c0-12 23-12 23 0z" fill="${o.cap}"/>` + (x.cap === 'back' ? `<path d="M18.8 17a5.2 4.3 0 0 1 10.4 0z" fill="${f || st !== 5 ? hc : sk}"/><path d="M18 17h12" stroke="${o.cap}" stroke-width="2"/><path d="M18 17h12" stroke="rgba(0,0,0,.25)" stroke-width="2"/>` : `<rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="${o.cap}"/><rect x="11" y="15.6" width="26" height="3.4" rx="1.7" fill="rgba(0,0,0,.28)"/>`) + `<path d="M12.5 17c0-12 23-12 23 0z" fill="none" stroke="rgba(255,255,255,.25)"/>`;
   else s += hair;
   const y = 23.5, br = o.exp === 'o' ? ['M17 17.6q2.5-1.9 5 0', 'M26 17.6q2.5-1.9 5 0'] : o.exp === 'tear' ? ['M17 20.4l5-1.5', 'M31 20.4l-5-1.5'] : mood < 30 ? ['M17 19.5l5 1.8', 'M31 19.5l-5 1.8'] : mood > 74 ? ['M17 19.4q2.5-1.6 5 0', 'M26 19.4q2.5-1.6 5 0'] : ['M17 19.8h5', 'M26 19.8h5'];
@@ -169,13 +170,14 @@ function faceIn(p, o) {
   s += `<g class="mth"${dy ? ` transform="translate(0 ${dy})"` : ''}>${mo}</g>`;
   if (o.exp === 'tear') s += '<path class="tear" d="M17.3 26q-2.300 3.700 0 5 2.300-1.300 0-5z" fill="#7cc7ff"/>'.replace(/2\.300/g, '2.3').replace('3.700', '3.7');
   if (mood >= 80) s += '<circle cx="16.5" cy="27.5" r="1.8" fill="#ff7a6b" opacity=".35"/><circle cx="31.5" cy="27.5" r="1.8" fill="#ff7a6b" opacity=".35"/>';
+  if (o.u) s += accSvg(o.u);
   return s;
 }
 function face(p, sz, o) { sz = sz || 46; return `<svg class="face" width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${faceBits(p).bg}"/>${faceIn(p, o)}</svg>`; }
 // t-shirt et casquette aux couleurs de l'enseigne
 function uniform(p) {
   if (p.role === 'zon') return {top: '#23262d'};
-  if (p.unit && S.co) { const u = S.co.units.find(x => x.id === p.unit); if (u) { const b = unitBrand(u); return {top: b.c1, cap: p.role === 'crew' ? b.c1 : null}; } }
+  if (p.unit && S.co) { const u = S.co.units.find(x => x.id === p.unit); if (u) { const b = unitBrand(u), K = mkU(u); if (K && p.role === 'crew') { const q = uniLive(K, b); return {u: q, top: q.tc, cap: q.hat === 'std' ? q.hc : null}; } return {top: b.c1, cap: p.role === 'crew' ? b.c1 : null}; } }
   if (S.job && (S.job.mates.includes(p.id) || S.job.boss === p.id)) { const R = RIVALS[S.job.ch]; return {top: R.c1, cap: S.job.boss === p.id ? null : R.c1}; }
   return {};
 }

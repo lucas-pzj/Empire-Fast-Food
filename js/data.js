@@ -405,7 +405,20 @@ const ACH = [
   ['toustemps','🗓️','Par tous les temps','Vivre 10 journées spéciales différentes'],
   ['telephone','📞','Numéro d’urgence','Régler 25 grosses galères au téléphone'],
   ['regional','🧭','Le bras droit','Nommer un directeur régional'],
-  ['toutvert','🟢','Tout est vert','Avoir 5 restos confiés qui roulent tous le même mois']
+  ['toutvert','🟢','Tout est vert','Avoir 5 restos confiés qui roulent tous le même mois'],
+  ['logo','🖌️','Signé toi','Poser ton propre logo'],
+  ['tenue','👕','Tous assortis','Changer la tenue de l’équipe'],
+  ['decor','🛋️','Avant, après','Refaire la déco d’un resto'],
+  ['decor6','🎪','Décorateur fou','Essayer 6 décos différentes'],
+  ['mascotte','🧸','Elle est vivante','Créer ta mascotte'],
+  ['reseaux','🔥','Gestion de crise','Régler un dérapage de ta mascotte'],
+  ['pub1','🎬','Silence, on tourne','Tourner ta première pub'],
+  ['flop','🫥','Personne n’a rien vu','Sortir une pub qui fait un flop'],
+  ['culte','👑','On la cite encore','Sortir une pub culte'],
+  ['combos','🎯','L’œil du réalisateur','Trouver 5 combos secrets'],
+  ['fritedor','🍟','La Frite d’or','Recevoir le prix de la meilleure pub'],
+  ['scandale','🌶️','Mauvais buzz','Survivre à un scandale'],
+  ['renegat','🪧','Merci, au revoir','Quitter une chaîne pour ta marque']
 ];
 
 // ---------- Unes de journaux (ambiance) ----------

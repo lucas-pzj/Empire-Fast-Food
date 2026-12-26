@@ -105,9 +105,9 @@ function brandMonth() {
   const total = own.length + (co.fr ? co.fr.u : 0) + intlUnits() + (b.merged || 0);
   const avgR = own.length ? avg(own.map(u => u.R)) : 3.5;
   const flags = Math.min(4, own.filter(u => u.kind === 'flagship').length);
-  const target = clamp(8 + 9 * Math.log(1 + total) + (avgR - 3.4) * 8 + Math.min(8, b.items.length) + flags * 2 + (b.camp || 0) * 0.4, 0, 97);
+  const target = clamp(8 + 9 * Math.log(1 + total) + (avgR - 3.4) * 8 + Math.min(8, b.items.length) + flags * 2 + (b.camp || 0) * 0.4 + mkFame(), 0, 97);
   b.N = clamp(b.N + (target - b.N) * 0.05, 0, 99);
-  b.camp = b.camp > 0.5 ? b.camp * 0.85 : 0;
+  b.camp = b.camp > 0.25 ? b.camp * 0.85 : 0; mkMonth();
 }
 function frAvgCA() {
   const b = S.co.brand, N = b.N, Qv = brandQ();
@@ -171,11 +171,12 @@ function companyMonth() {
   R.interest = interest; R.principal = principal;
   R.pay = co.pay * 1.45 * (S.crime.prison > 0 ? 0 : 1);
   R.skim = S.crime.noire * R.ca;
+  R.masc = co.mkc || 0; co.mkc = 0;   // la personne dans le costume
   R.amort = sum(co.units, u => u.inv / 120);
-  const taxable = R.ebe + R.fr + R.intl + R.subs - R.hq - interest - R.pay - R.amort - R.skim;
+  const taxable = R.ebe + R.fr + R.intl + R.subs - R.hq - interest - R.pay - R.amort - R.skim - R.masc;
   R.tax = taxable > 0 ? taxable * 0.25 : 0;
   R.over = co.cash < 0 ? -co.cash * 0.012 : 0;
-  R.profit = R.ebe + R.fr + R.intl + R.subs - R.hq - interest - R.pay - R.tax - R.skim - R.over;
+  R.profit = R.ebe + R.fr + R.intl + R.subs - R.hq - interest - R.pay - R.tax - R.skim - R.masc - R.over;
   R.flow = R.profit - principal;
   co.cash += R.flow;
   if (R.pay > 0) S.cash += co.pay * (S.crime.prison > 0 ? 0 : 1);

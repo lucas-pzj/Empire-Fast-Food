@@ -35,7 +35,7 @@ function supMods() { if (!S.co || !S.co.sup) return null; let p = 0, q = 0; for 
 // ---------- Tous les effets réunis (1 = neutre) ----------
 function unitMods(u) {
   const m = {dem: 1, cap: 1, tick: 1, food: 1, q: 0, clean: 0, mor: 0, T: 0, cost: 0};
-  if (u.br === 'own') { const k = menuMods(); if (k) { m.dem *= k.dem; m.tick *= k.tick; m.food *= k.food; m.cap *= k.cap; } const s = supMods(); if (s) m.food *= s.food; }
+  if (u.br === 'own') { const k = menuMods(); if (k) { m.dem *= k.dem; m.tick *= k.tick; m.food *= k.food; m.cap *= k.cap; } const s = supMods(); if (s) m.food *= s.food; mkMods(u, m); }
   const t = teamMods(u); if (t) { m.cap *= t.cap; m.clean += t.clean; m.mor += t.mor; m.T += t.T; m.cost += t.cost; m.food *= t.food; }
   // un resto confié : le niveau et le caractère du directeur. Personne aux commandes : ça se dégrade vite
   if (!isMine(u) && !(u.build > 0)) { const d = dirOf(u), D = d && DTR[d.trait]; if (!d) { m.dem *= 0.93; m.cap *= 0.95; m.food *= 1.06; } else { m.food *= 1 - (d.comp - 55) * 0.0012; m.dem *= 1 + (d.comp - 55) * 0.0016; if (D) { const x = D.m; m.dem *= x.dem || 1; m.cap *= x.cap || 1; m.food *= x.food || 1; m.tick *= x.tick || 1; m.mor += x.mor || 0; m.clean += x.clean || 0; m.T += x.T || 0; } if (u.stk) { m.food *= 0.985; m.dem *= 1.008; } const z = u.zon && PP(u.zon); if (z) { m.dem *= 1 + (z.comp - 40) * 0.0004; m.clean += 2; m.mor += 1.5; } } }

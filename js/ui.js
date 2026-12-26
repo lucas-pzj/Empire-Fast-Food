@@ -36,42 +36,42 @@ function signText(x, y, w, nm, raw, base, fill) {
   return `<text x="${x}" y="${y}" text-anchor="middle" font-family="'Lilita One',Barlow,sans-serif" font-size="${f.toFixed(1)}" fill="${fill}">${nm}</text>`;
 }
 const BUILD = {
-  truck(c1, c2, nm, raw, me) {
+  truck(c1, c2, nm, raw, me, lg) {
     return `<ellipse cx="215" cy="170" rx="122" ry="6" fill="rgba(0,0,0,.2)"/>
 <rect x="96" y="88" width="200" height="70" rx="12" fill="${c1}"/><rect x="96" y="142" width="200" height="16" rx="6" fill="rgba(0,0,0,.18)"/>
 <path d="M294 100h30q16 0 21 16l7 26v16h-58z" fill="${c1}"/><path d="M300 106h22q9 0 12 10l4 16h-38z" fill="var(--win)"/>
 <rect x="114" y="104" width="124" height="32" rx="4" fill="#2a1610"/>${me ? meBust(176, 135, c2) : ''}<rect x="108" y="134" width="136" height="7" rx="2" fill="#f2e8dc"/>
 ${awning(108, 92, 136, 6, c1, c2)}
-<rect x="118" y="60" width="156" height="28" rx="9" fill="${c2}" stroke="${c1}" stroke-width="3"/>${signText(196, 80, 140, nm, raw, 17, c1)}
+<rect x="118" y="60" width="156" height="28" rx="9" fill="${c2}" stroke="${c1}" stroke-width="3"/>${signText(196, 80, 140, nm, raw, 17, c1)}${lg ? logoAt(lg, raw, 250, 101, 36) : ''}
 <circle cx="136" cy="160" r="13" fill="#1d1d1d"/><circle cx="136" cy="160" r="5" fill="#a5a5a5"/><circle cx="312" cy="160" r="13" fill="#1d1d1d"/><circle cx="312" cy="160" r="5" fill="#a5a5a5"/>
 <g fill="#fff" opacity=".55"><circle cx="252" cy="52" r="5"/><circle cx="259" cy="42" r="7"/><circle cx="268" cy="30" r="8"/></g>`;
   },
-  snack(c1, c2, nm, raw, me) {
+  snack(c1, c2, nm, raw, me, lg) {
     return `<ellipse cx="200" cy="163" rx="108" ry="5" fill="rgba(0,0,0,.16)"/>
 <rect x="98" y="62" width="204" height="98" fill="var(--wall)"/><rect x="98" y="62" width="14" height="98" fill="rgba(0,0,0,.08)"/>
-<rect x="106" y="68" width="188" height="28" rx="6" fill="${c1}"/>${signText(200, 88, 176, nm, raw, 18, c2)}
+<rect x="106" y="68" width="188" height="28" rx="6" fill="${c1}"/>${lg ? logoAt(lg, raw, 109, 68.500, 27) + signText(213, 88, 148, nm, raw, 18, c2) : signText(200, 88, 176, nm, raw, 18, c2)}
 ${awning(102, 98, 196, 8, c1, c2)}
 <rect x="114" y="118" width="106" height="38" rx="3" fill="var(--win)"/><rect x="114" y="142" width="106" height="14" fill="rgba(0,0,0,.12)"/>${me ? meBust(150, 156, c1) : ''}
 <rect x="232" y="114" width="50" height="46" rx="3" fill="${c1}"/><rect x="238" y="120" width="38" height="22" rx="2" fill="var(--win)" opacity=".85"/><circle cx="272" cy="148" r="2.5" fill="${c2}"/>
 <path d="M300 160l8-28h14l8 28z" fill="#2a1610"/><rect x="306" y="136" width="18" height="2" fill="${c2}"/><rect x="306" y="142" width="18" height="2" fill="#fff" opacity=".7"/>`;
   },
-  resto(c1, c2, nm, raw, me) {
+  resto(c1, c2, nm, raw, me, lg) {
     return `<ellipse cx="200" cy="163" rx="148" ry="6" fill="rgba(0,0,0,.16)"/>
 <rect x="64" y="74" width="272" height="86" fill="var(--wall)"/><rect x="64" y="74" width="16" height="86" fill="rgba(0,0,0,.08)"/><rect x="58" y="60" width="284" height="16" rx="4" fill="${c1}"/>
-<rect x="170" y="52" width="5" height="10" fill="#6b6b6b"/><rect x="226" y="52" width="5" height="10" fill="#6b6b6b"/>
-<rect x="124" y="20" width="152" height="34" rx="10" fill="${c1}" stroke="${c2}" stroke-width="3"/>${signText(200, 43, 136, nm, raw, 19, c2)}
+<!--S--><rect x="170" y="52" width="5" height="10" fill="#6b6b6b"/><rect x="226" y="52" width="5" height="10" fill="#6b6b6b"/>
+<rect x="124" y="20" width="152" height="34" rx="10" fill="${c1}" stroke="${c2}" stroke-width="3"/>${signText(200, 43, 136, nm, raw, 19, c2)}<!--/S-->
 <rect x="82" y="88" width="56" height="48" rx="3" fill="var(--win)"/><rect x="148" y="88" width="56" height="48" rx="3" fill="var(--win)"/>
 <rect x="82" y="124" width="122" height="12" fill="rgba(0,0,0,.1)"/>${me ? meBust(110, 136, c1) : ''}
 ${awning(78, 80, 130, 6, c1, c2)}
 <rect x="216" y="102" width="50" height="58" rx="3" fill="${c1}"/><rect x="222" y="108" width="38" height="30" rx="2" fill="var(--win)" opacity=".85"/>
-<circle cx="304" cy="112" r="22" fill="${c2}"/><text x="304" y="121" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="24" fill="${c1}">${esc((raw || '?').charAt(0).toUpperCase())}</text>`;
+${lg ? logoAt(lg, raw, 280, 80, 46) : `<circle cx="304" cy="112" r="22" fill="${c2}"/><text x="304" y="121" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="24" fill="${c1}">${esc((raw || '?').charAt(0).toUpperCase())}</text>`}`;
   },
-  drive(c1, c2, nm, raw, me) {
+  drive(c1, c2, nm, raw, me, lg) {
     // le panneau du drive : une ligne si ça tient, sinon deux
     const w = raw.split(' ').filter(Boolean); let l1 = [raw]; if (raw.length > 10 && w.length > 1) { let m = 99; for (let i = 1; i < w.length; i++) { const x = [w.slice(0, i).join(' '), w.slice(i).join(' ')], n = Math.max(x[0].length, x[1].length); if (n < m) { m = n; l1 = x; } } }
     const sg = l1.length > 1 ? signText(326, 37, 70, esc(l1[0]), l1[0], 16, c2) + signText(326, 55, 70, esc(l1[1]), l1[1], 16, c2) : signText(326, 46, 70, esc(l1[0]), l1[0], 20, c2);
     return `<ellipse cx="122" cy="163" rx="106" ry="6" fill="rgba(0,0,0,.16)"/>
-<rect x="24" y="80" width="190" height="80" fill="var(--wall)"/><rect x="24" y="80" width="14" height="80" fill="rgba(0,0,0,.08)"/><rect x="18" y="66" width="202" height="16" rx="4" fill="${c1}"/>
+${lg ? `<!--S--><rect x="101" y="58" width="3.500" height="10" fill="#6e6e6e"/><rect x="119" y="58" width="3.500" height="10" fill="#6e6e6e"/>${logoAt(lg, raw, 91, 20, 42)}<!--/S-->` : ''}<rect x="24" y="80" width="190" height="80" fill="var(--wall)"/><rect x="24" y="80" width="14" height="80" fill="rgba(0,0,0,.08)"/><rect x="18" y="66" width="202" height="16" rx="4" fill="${c1}"/>
 <rect x="40" y="94" width="52" height="42" rx="3" fill="var(--win)"/><rect x="100" y="94" width="52" height="42" rx="3" fill="var(--win)"/>${me ? meBust(66, 136, c1) : ''}
 ${awning(36, 86, 120, 6, c1, c2)}
 <rect x="162" y="104" width="42" height="56" rx="3" fill="${c1}"/><rect x="167" y="110" width="32" height="26" rx="2" fill="var(--win)" opacity=".85"/>
@@ -81,12 +81,12 @@ ${awning(36, 86, 120, 6, c1, c2)}
 <g class="car"><rect x="0" y="174" width="44" height="16" rx="6" fill="${c2}"/><rect x="8" y="166" width="26" height="12" rx="5" fill="${c2}"/><rect x="12" y="168" width="18" height="7" rx="2" fill="var(--win)"/><circle cx="10" cy="191" r="5" fill="#1d1d1d"/><circle cx="34" cy="191" r="5" fill="#1d1d1d"/></g>
 <g class="car c2"><rect x="0" y="174" width="44" height="16" rx="6" fill="#3b82c4"/><rect x="8" y="166" width="26" height="12" rx="5" fill="#3b82c4"/><rect x="12" y="168" width="18" height="7" rx="2" fill="var(--win)"/><circle cx="10" cy="191" r="5" fill="#1d1d1d"/><circle cx="34" cy="191" r="5" fill="#1d1d1d"/></g>`;
   },
-  flagship(c1, c2, nm, raw) {
+  flagship(c1, c2, nm, raw, me, lg) {
     let g = ''; for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) g += `<rect x="${108 + c * 38}" y="${70 + r * 24}" width="30" height="17" rx="2" fill="var(--win)"/>`;
     return `<polygon points="120,10 150,10 176,120 150,120" fill="${c2}" opacity=".18"/><polygon points="250,10 280,10 250,120 224,120" fill="${c2}" opacity=".18"/>
 <ellipse cx="200" cy="163" rx="118" ry="6" fill="rgba(0,0,0,.18)"/>
 <rect x="94" y="22" width="212" height="138" fill="var(--wall)"/><rect x="94" y="22" width="16" height="138" fill="rgba(0,0,0,.08)"/>
-<rect x="94" y="22" width="212" height="40" fill="${c1}"/>${signText(200, 50, 196, nm, raw, 24, c2)}${g}
+<rect x="94" y="22" width="212" height="40" fill="${c1}"/>${lg ? logoAt(lg, raw, 99, 23.500, 37) + signText(220, 50, 158, nm, raw, 24, c2) : signText(200, 50, 196, nm, raw, 24, c2)}${g}
 <rect x="158" y="124" width="84" height="36" fill="${c1}"/><rect x="166" y="130" width="32" height="30" fill="var(--win)" opacity=".85"/><rect x="202" y="130" width="32" height="30" fill="var(--win)" opacity=".85"/>
 ${awning(150, 116, 100, 5, c1, c2)}`;
   }
@@ -100,10 +100,11 @@ function scene(o) {
   s += tree(14, 158) + tree(388, 158);
   s += `<rect y="158" width="400" height="14" fill="var(--walk)"/><rect y="172" width="400" height="48" fill="var(--road)"/>`;
   s += `<g fill="#f3e2b0" opacity=".6">${[8, 68, 128, 188, 248, 308, 368].map(x => `<rect x="${x}" y="200" width="30" height="4" rx="2"/>`).join('')}</g>`;
-  s += BUILD[k](c1, c2, nm, raw, !!o.me);
+  const bd = BUILD[k](c1, c2, nm, raw, !!o.me, o.lg), sg = o.th && bd.match(/<!--S-->([\s\S]*?)<!--\/S-->/); s += o.th ? (sg ? bd.replace(sg[0], '') : bd) + o.th.sc(MKD.FB[k]) + (sg ? sg[1] : '') : bd;
   const n = o.closed || o.build ? 0 : clamp(Math.round(o.crowd || 0), 0, 9);
   const xs = {truck: [128, 146, 164, 184, 204, 222, 240, 84, 64], snack: [212, 194, 176, 158, 140, 122, 300, 318, 336], resto: [206, 188, 170, 152, 134, 116, 98, 280, 298], drive: [150, 132, 114, 96, 78, 60, 42, 230, 270], flagship: [190, 172, 154, 136, 118, 254, 272, 290, 308]}[k];
   for (let i = 0; i < n; i++) s += person(xs[i], i);
+  if (o.ms && !o.closed && !o.build) { const [X, Y, z] = {truck: [84, 169, 0.36], snack: [292, 168, 0.37], resto: [306, 168, 0.32], drive: [234, 168, 0.35], flagship: [274, 168, 0.37]}[k]; s += `<g transform="translate(${(X - 65 * z).toFixed(1)} ${(Y - 170 * z).toFixed(1)}) scale(${z})"><g class="bobp">${mascSvg(o.ms, 0, {raw: 1, pose: 'coucou', L: o.lg, name: raw})}</g></g>`; }
   if (o.build) s += `<g transform="rotate(-6 200 110)"><rect x="96" y="94" width="208" height="32" rx="4" fill="#ffbe2e" stroke="#2a1610" stroke-width="3" stroke-dasharray="14 10"/><text x="200" y="117" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="19" fill="#2a1610">EN TRAVAUX</text></g>`;
   else if (o.closed) s += `<g transform="rotate(-8 200 110)"><rect x="110" y="96" width="180" height="30" rx="4" fill="#c42d22"/><text x="200" y="118" text-anchor="middle" font-family="'Lilita One',sans-serif" font-size="20" fill="#fff">FERMÉ</text></g>`;
   return `<svg viewBox="0 0 400 220" role="img" aria-label="${nm || 'Restaurant'}${n ? ', ' + n + ' clients devant' : ''}">${s}</svg>`;
@@ -172,9 +173,9 @@ function dockHtml() {
 const bestUnit = () => homeU();   // l'accueil montre toujours ton resto à toi
 function homeScene() {
   const u = bestUnit();
-  if (u) { const b = unitBrand(u), L = u.last; return {svg: scene({kind: u.kind, c1: b.c1, c2: b.c2, name: b.name, crowd: L ? Math.min(9, Math.round(L.served / KINDS[u.kind].cap * 9) + 1) : 4, closed: u.closed > 0, build: u.build > 0}), cap: 'Ton resto : ' + unitName(u), id: u.id}; }
+  if (u) { const b = unitBrand(u), L = u.last; return {svg: scene({...scOf(u), crowd: L ? Math.min(9, Math.round(L.served / KINDS[u.kind].cap * 9) + 1) : 4, closed: u.closed > 0, build: u.build > 0}), cap: 'Ton resto : ' + unitName(u), id: u.id}; }
   if (S.job) { const R = RIVALS[S.job.ch]; return {svg: scene({kind: R.fr.k.includes('drive') ? 'drive' : R.fr.k.includes('resto') ? 'resto' : 'snack', c1: R.c1, c2: R.c2, name: R.n, crowd: 5, me: true}), cap: 'Ton resto : tu bosses ici comme ' + rankName(S.job.ch, S.job.rank).toLowerCase()}; }
-  if (S.co && S.co.brand) return {svg: scene({kind: 'snack', c1: S.co.brand.c1, c2: S.co.brand.c2, name: S.co.brand.name, crowd: 0}), cap: 'Ta marque attend son premier point de vente'};
+  if (S.co && S.co.brand) return {svg: scene({kind: 'snack', c1: S.co.brand.c1, c2: S.co.brand.c2, name: S.co.brand.name, crowd: 0, lg: (mkOf() || {}).logo}), cap: 'Ta marque attend son premier point de vente'};
   return {svg: scene({kind: 'snack', c1: '#8b7f77', c2: '#e3dbd0', name: 'À LOUER', crowd: 0}), cap: 'Ce local pourrait être le tien un jour'};
 }
 function alertsHtml() {
@@ -225,23 +226,23 @@ function unitCardHtml(u) {
 }
 function tabWork() {
   let h = '';
-  const co = S.co, vu = viewU(); if (vu) return restoPage(vu);
+  const co = S.co, vu = viewU(); if (vu) return restoPage(vu); if (mkIn()) return mkPage();
   if (S.crime.prison > 0) h += card('🔒 En prison', `<p>Encore <b>${S.crime.prison} mois</b> derrière les barreaux. Ta boîte tourne sans toi : mieux vaut que chaque resto ait un directeur.</p>`);
   if (co && (co.units.length || co.brand)) {
-    if (co.units.length) h += urgCard(urgList()) + homeCard(homeU()) + dirsCard() + card('🏗️ T’agrandir', `${S.story ? '' : `<button class="alert ${mapBadge() ? 'bad' : 'mid'}" data-a="go" data-go="empire">🗺️ ${mapBadge() ? 'Un rival attaque une de tes villes' : 'La carte de tes villes'}<span>›</span></button>`}<div class="acts top">${actBtn('ouvrir')}</div>`);
-    else h += card('🏗️ Premier point de vente', '<p>Ta marque existe, il lui faut un toit.</p>' + acts(['ouvrir']));
+    if (co.units.length) h += urgCard(urgList()) + homeCard(homeU()) + (mkOf() ? mkBanner() : '') + dirsCard() + card('🏗️ T’agrandir', `${S.story ? '' : `<button class="alert ${mapBadge() ? 'bad' : 'mid'}" data-a="go" data-go="empire">🗺️ ${mapBadge() ? 'Un rival attaque une de tes villes' : 'La carte de tes villes'}<span>›</span></button>`}<div class="acts top">${actBtn('ouvrir')}</div>`);
+    else h += card('🏗️ Premier point de vente', '<p>Ta marque existe, il lui faut un toit.</p>' + acts(['ouvrir'])) + (mkOf() ? mkBanner() : '');
     const L = co.last;
     h += card('🏢 Ta boîte', `<div class="kpis">${kpi('Trésorerie', fmt(co.cash), co.cash < 0 ? 'bad' : '')}${kpi('Dettes', fmt(debtTotal()))}${kpi('CA du mois', L ? fmt(L.ca) : '—')}${kpi('Bénéfice', L ? sfmt(L.profit) : '—', L ? (L.profit >= 0 ? 'good' : 'bad') : '')}</div>` +
-      (L ? `<details class="det"><summary>Détail du mois</summary><div class="plan"><div><span>Résultat des restos</span><b>${sfmt(L.ebe)}</b></div>${L.fr ? `<div><span>Réseau de franchise</span><b>${sfmt(L.fr)}</b></div>` : ''}${L.intl ? `<div><span>International</span><b>${sfmt(L.intl)}</b></div>` : ''}${L.subs ? `<div><span>Filiales</span><b>${sfmt(L.subs)}</b></div>` : ''}<div><span>Siège</span><b>${sfmt(-L.hq)}</b></div><div><span>Intérêts</span><b>${sfmt(-L.interest)}</b></div><div><span>Ton salaire + charges</span><b>${sfmt(-L.pay)}</b></div><div><span>Impôts</span><b>${sfmt(-L.tax)}</b></div>${L.skim ? `<div><span>Caisse noire</span><b>${sfmt(-L.skim)}</b></div>` : ''}<div><span>Remboursement des prêts</span><b>${sfmt(-L.principal)}</b></div></div></details>` : '') +
+      (L ? `<details class="det"><summary>Détail du mois</summary><div class="plan"><div><span>Résultat des restos</span><b>${sfmt(L.ebe)}</b></div>${L.fr ? `<div><span>Réseau de franchise</span><b>${sfmt(L.fr)}</b></div>` : ''}${L.intl ? `<div><span>International</span><b>${sfmt(L.intl)}</b></div>` : ''}${L.subs ? `<div><span>Filiales</span><b>${sfmt(L.subs)}</b></div>` : ''}<div><span>Siège</span><b>${sfmt(-L.hq)}</b></div><div><span>Intérêts</span><b>${sfmt(-L.interest)}</b></div><div><span>Ton salaire + charges</span><b>${sfmt(-L.pay)}</b></div><div><span>Impôts</span><b>${sfmt(-L.tax)}</b></div>${L.skim ? `<div><span>Caisse noire</span><b>${sfmt(-L.skim)}</b></div>` : ''}${L.masc ? `<div><span>Mascotte</span><b>${sfmt(-L.masc)}</b></div>` : ''}<div><span>Remboursement des prêts</span><b>${sfmt(-L.principal)}</b></div></div></details>` : '') +
       `<p class="mut sm">Ton salaire : ${fmt(co.pay)}/mois${co.own < 1 ? ` · tu détiens ${Math.round(co.own * 100)} % de la boîte` : ''}</p>` + acts(['salaire', 'divid', 'apport', 'emprunt', 'rembourser']));
-    if (co.brand) {
+    if (co.brand && !mkOf()) {
       const b = co.brand, CC = CONCEPTS[b.cc];
       h += card('🎨 ' + esc(b.name), `<p class="mut sm">${CC.e} ${CC.n} · carte : ${esc(menuOf(b).map(r => r.n).slice(0, 5).join(', '))}</p>${gaugeRow('📣 Notoriété', b.N)}${gaugeRow('🍽️ Qualité', brandQ())}` +
         `<h4>Ta carte</h4>${menuHtml()}<h4>Gamme de produits</h4>${seg('bset', 'tier', Object.keys(TIERS).map(k => [k, TIERS[k].n]), b.tier)}<p class="mut sm">${TIERS[b.tier].d}</p>` +
         `<h4>Prix de ta carte</h4>${seg('bset', 'P', PRICES.map(p => [p, p === 1 ? 'Normal' : (p > 1 ? '+' : '−') + Math.round(Math.abs(p - 1) * 100) + ' %']), b.P)}<p class="mut sm">Menu à ${NFE.format(CC.t * b.P * S.eco.infl)} € en moyenne. Plus cher = plus de marge mais moins de clients, surtout si la qualité ne suit pas.</p>` + acts(['rd', 'pub']));
     }
+    if (!S.story) h += mkFranch();
     h += card('🧠 Gérer', acts(['tournee', 'nego', 'compta']));
-    if (!co.brand) h += card('🎨 Ta propre marque', '<p class="mut">Tu es franchisé. Un jour, tu pourrais lancer ta propre enseigne à côté.</p>' + acts(['creermarque']));
   } else if (S.job) {
     const j = S.job, nx = nextRank(j), boss = PP(j.boss);
     jobInit(); h += jobPostHtml();
@@ -329,7 +330,9 @@ const GUIDE = [
   ['🧑‍💼', 'Tes directeurs', 'Tous tes autres restos ont un directeur. Un bon te fait gagner de l’argent, un mauvais fait des bêtises. On t’appelle seulement pour les grosses galères et les grosses dépenses. À partir de quatre restos, prends un directeur régional.'],
   ['🔥', 'Journée en direct', 'Rapide, normale ou longue : tu choisis avant d’ouvrir. Prends un poste quand tu veux et règle les galères. Pas envie ? L’équipe la joue sans toi et tu lis le résumé. Une seule compte par mois.'],
   ['📦', 'Stocks', 'La prévision du mois dit de quoi tu vas manquer. Commande juste, ou laisse la commande type.'],
-  ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Nouveaux produits, campagnes de pub et bonnes notes la font grimper.'],
+  ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Dans l’onglet Restos, touche ta marque : logo, tenue, déco, mascotte, carte et prix.'],
+  ['🎬', 'Tes pubs', 'Une par mois. Choisis trois plans, tes acteurs, un slogan et l’endroit où ça passe. Un ton clair, au bon endroit, c’est la clé. Certains plans vont très bien ensemble : à toi de trouver lesquels.'],
+  ['🧸', 'Ta mascotte', 'Quelqu’un de l’équipe est dedans. S’il va mal, ça se voit. Elle vit dans ton resto, joue dans tes pubs et poste sur ses réseaux. Parfois trop.'],
   ['🗺️', 'La carte', 'Chaque ville prend la couleur de celui qui y sert le plus de monde. Touche une ville pour voir ce qu’il te manque et y ouvrir un resto. Une ville à toi remplit mieux tes restos, mais les rivaux contre-attaquent.'],
   ['👑', 'Empire', 'Réseau de franchise, international, rachat des concurrents en bourse, introduction en bourse : vise la place de McDonald’s.'],
   ['🕶️', 'Magouilles', 'Petites combines, ou le vrai milieu : trafic, racket, blanchiment, gangs et quartiers. L’enquête avance dans l’ombre, puis c’est le procès et la prison. Tu peux tout couper ou te ranger quand tu veux.'],
@@ -393,9 +396,9 @@ function render(keepModal) {
   if (!S || VIEW === 'start') { app.innerHTML = `<div class="scroller">${startHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
   if (S.over) { app.innerHTML = `<div class="scroller">${endHtml()}</div>`; scroller().scrollTop = y; if (!keepModal) showModal(); return; }
   if (!S.story) wake(); const tabs = (S.story ? sgNav() : navItems()).map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
-  const sg = S.story, body = (sg ? {home: sgHome, work: sgWork, team: tabTeam, cast: sgCast, plus: sgPlus} : {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus})[S.tab]();
-  app.innerHTML = `<div class="scroller">${sg ? sgHeader() : vu ? unitHeader(vu) : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + (sg ? sgDock() : dockHtml());
-  typo(app); tapFix(app); lvAttach();
+  const sg = S.story, mk = mkIn(), body = (sg ? {home: sgHome, work: sgWork, team: tabTeam, cast: sgCast, plus: sgPlus} : {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus})[S.tab]();
+  app.innerHTML = `<div class="scroller">${sg ? sgHeader() : vu ? unitHeader(vu) : mk ? mkHeader() : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + (sg ? sgDock() : dockHtml());
+  typo(app); tapFix(app); lvAttach(); mkAttach();
   scroller().scrollTop = y;
   if (!keepModal) showModal();
 }
@@ -411,6 +414,7 @@ function wake() {
   if (!S.flags.maj5 && S.t > 0 && !Q.length) { S.flags.maj5 = 1; Q.push(maj5Modal()); }
   if (S.co && !S.story && !S.co.dv) dirsInit();
   if (!S.flags.maj7 && S.flags.maj6 && !S.story && !Q.length && S.co && S.co.units.length && !JAILED()) { S.flags.maj7 = 1; if (S.t > 0) Q.push(maj7Modal()); }
+  if (!S.flags.maj8 && S.flags.maj6 && !S.story && !Q.length && (S.flags.maj7 || !(S.co && S.co.units.length)) && !JAILED()) { S.flags.maj8 = 1; if (S.t > 0) Q.push(maj8Modal()); }
   if (!S.flags.maj6 && !S.story && !Q.length && (S.job || (S.co && S.co.units.some(u => !(u.build > 0) && !(u.closed > 0)))) && !JAILED()) { S.flags.maj6 = 1; if (S.t > 0) Q.push(maj6Modal()); }
 }
 const maj6Modal = () => {
@@ -463,14 +467,14 @@ function choose(i) {
 
 // ---------- Clics ----------
 const H = {
-  tab: d => { if (S.tab === d.t && d.t === 'work') S.rv = null; S.tab = d.t; render(); toTop(); },
-  go: d => { const x = d.go.split(':'); if (x[0] === 'u') { openUnit(x[1], x[2]); render(); toTop(); return; } if (x[0] === 't') { S.tab = 'team'; TSUB = x[1]; if (x[2]) S.tu = x[2]; render(); toTop(); if (TSUB === 'chat') toChat(); return; } S.tab = d.go; if (d.go === 'work') S.rv = null; render(); toTop(); },
+  tab: d => { if (S.tab === d.t && d.t === 'work') { S.rv = null; mkClose(); } S.tab = d.t; render(); toTop(); },
+  go: d => { const x = d.go.split(':'); if (x[0] === 'u') { openUnit(x[1], x[2]); render(); toTop(); return; } if (x[0] === 't') { S.tab = 'team'; TSUB = x[1]; if (x[2]) S.tu = x[2]; render(); toTop(); if (TSUB === 'chat') toChat(); return; } S.tab = d.go; if (d.go === 'work') { S.rv = null; mkClose(); } render(); toTop(); },
   act: d => { const r = doAct(d.id); flushNotes(); handleResult(r); if (S) save(); render(); },
   unit: d => { if (openUnit(d.id)) { save(); render(); toTop(); } },
   uback: () => { S.rv = null; if (S.story) S.tab = 'home'; render(); toTop(); },
   mgr: d => open1(personModal(d.id)),
   son: d => { sonSet(+d.v === 1); render(); },
-  ...LIVE_H(), ...MAP_H, ...SGH, ...DIR_H,
+  ...LIVE_H(), ...MAP_H, ...SGH, ...DIR_H, ...MK_H,
   stake: d => { Q.unshift(stakeModal(d.id)); showModal(); },
   upg: d => { const r = buyUpg(d.id); toast(r); save(); render(); },
   ch: d => choose(+d.i),
@@ -497,16 +501,16 @@ const H = {
     if (NG.start === 'equipier') o.chain = NG.chain;
     if (NG.start === 'snack') Object.assign(o, {concept: NG.concept, brandName: (NG.brandName || '').trim() || BRAND_IDEAS[NG.concept][0], color: NG.color, kind: NG.kind, city: NG.city, loc: NG.loc});
     if (NG.start === 'franchise') Object.assign(o, {fbrand: NG.fbrand, kind: NG.fkind, city: NG.fcity, loc: NG.floc});
-    SLOT = slot; Q = []; newGame(o); S.look = +(NG.look || 0); VIEW = 'game'; S.tab = 'home'; save(); render(); toTop();
+    SLOT = slot; Q = []; mkClose(); newGame(o); S.look = +(NG.look || 0); VIEW = 'game'; S.tab = 'home'; save(); render(); toTop();
     Q.push({e: '👋', cat: 'sys', title: 'Bienvenue, ' + S.name + ' !', text: `<p>${NG.start === 'equipier' ? 'Ton premier jour en cuisine commence. Bosse bien, économise, et un jour tu seras le patron.' : NG.start === 'snack' ? 'Ton premier point de vente est prêt. Règle ton équipe et tes prix, puis appuie sur « Mois suivant ».' : 'Ton resto est signé. Une grande enseigne, c’est des clients dès le premier jour… et des redevances.'}</p><p class="mut">Chaque mois : agis, parle à ton équipe, tranche ce qu’il y a à trancher, puis passe au mois suivant. Tout se sauvegarde tout seul.</p>`, choices: [{l: 'Let’s go 🍔'}]});
     showModal();
   },
-  slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (S && !S.over) save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
+  slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; mkClose(); if (S && !S.over) save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
   slotnew: d => { NG.slot = +d.n; VIEW = 'start'; render(); toTop(); },
   slotdel: d => { const n = +d.n; Q.unshift({e: '🗑️', cat: 'sys', title: 'Supprimer l’emplacement ' + n + ' ?', text: '<p>La partie sera effacée pour de bon.</p>', choices: [{l: 'Oui, supprimer', f: () => { wipeSlot(n); return 'Emplacement ' + n + ' vidé.'; }}, {l: 'Annuler'}]}); showModal(); },
   newgame: () => { if (S && !S.over) save(); NG.slot = S && S.over && SLOT <= NSLOT ? SLOT : nextFreeSlot(); VIEW = 'start'; Q = []; render(); toTop(); },
   export: () => { const code = exportCode(); Q.unshift({e: '📋', cat: 'sys', title: 'Code de sauvegarde', text: `<p class="mut">Garde ce code quelque part (notes, mail à toi-même). Colle-le plus tard avec « Coller un code ».</p><textarea class="code" readonly rows="5">${esc(code)}</textarea>`, choices: [{l: '📋 Copier le code', f: () => { try { navigator.clipboard.writeText(code).then(() => toast('Code copié !'), () => toast('Copie refusée : sélectionne le texte à la main.')); } catch (e) { toast('Copie refusée : sélectionne le texte à la main.'); } return 'keep'; }}, {l: 'Fermer'}]}); showModal(); },
-  import: () => { Q.unshift({e: '📥', cat: 'sys', title: 'Coller un code', text: `<p class="mut">La partie de l’emplacement ${SLOT} sera remplacée.</p><textarea class="code" data-k="code" rows="5" placeholder="Colle ton code ici"></textarea>`, choices: [{l: 'Importer', f: v => { const o = importCode(v.code || ''); if (!o) return '⚠️ Code invalide.'; S = o; save(); return '✅ Partie importée !'; }}, {l: 'Annuler'}]}); showModal(); }
+  import: () => { Q.unshift({e: '📥', cat: 'sys', title: 'Coller un code', text: `<p class="mut">La partie de l’emplacement ${SLOT} sera remplacée.</p><textarea class="code" data-k="code" rows="5" placeholder="Colle ton code ici"></textarea>`, choices: [{l: 'Importer', f: v => { const o = importCode(v.code || ''); if (!o) return '⚠️ Code invalide.'; S = o; mkClose(); save(); return '✅ Partie importée !'; }}, {l: 'Annuler'}]}); showModal(); }
 };
 function nextFreeSlot() { for (let n = 1; n <= NSLOT; n++) if (n !== SLOT && !readSlot(n)) return n; return SLOT > NSLOT ? 1 : SLOT; }
 // Mode diagnostic : ajoute ?debug=1 à l'adresse pour voir ce qui se passe à chaque appui

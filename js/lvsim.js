@@ -16,11 +16,11 @@ const LVS = (() => {
     Z.line = LVM.queue(W); Z.line.q = []; Z.fl = Z.mode === 'day' ? clamp((LVM.fluid(W).v - 60) / 100, -0.45, 0.4) : 0; Z.kk = (1 + 0.24 * Z.fl) * (Z.mode === 'day' ? {truck: 1, snack: 1.04, resto: 1.3, drive: 1.26, flagship: 1.42}[W.kind] || 1 : 1);
     Z.wz = []; for (let y = W.sr; y <= Math.min(W.er, W.sr + 2); y++) for (let x = 0; x < W.cols; x++) if (LVM.free(W, x, y, 'c') && x !== W.by.caisse.x && !(W.wcD && x === W.K.wc) && x !== W.K.gate && !Z.Q.some(q => q.b.x === x && y === q.b.y + 1) && !(y === W.sr && x >= W.by.passe.x && x < W.by.passe.x + W.by.passe.w)) Z.wz.push([x, y, Math.abs(x - W.by.passe.x - 0.5) + (y - W.sr) * 0.8 + ((x + y) % 2) * 2.1]); Z.wz.sort((a, b) => a[2] - b[2]);
     (o.staff || []).forEach((s, i) => addE(Z, s, i)); for (const s of o.spots || []) addSpot(Z, s);
-    return Z;
+    if (o.brand && o.brand.masc) mlInit(Z); return Z;
   }
   function addE(Z, s, i) {
     const W = Z.W, k = s.post, it = {grill: 'grill', frites: 'frite', montage: 'montage', caisse: 'caisse'}[k]; let c = null, a = it && LVM.acc(W, it)[0]; if (a) c = [a[0], a[1]]; else if (k === 'drive') c = [W.cols - 1, W.cr - 1]; else if (k === 'salle') c = [W.K.gate, W.sr]; else if (s.me && W.kind !== 'truck') c = [W.K.gate, W.cr]; else c = [Math.min(W.cols - 1, 2 + i % 4), W.kind === 'truck' ? 1 : W.cr - 1];
-    const b = Z.o.brand, e = {id: s.id, p: s.p, me: !!s.me, post: k, sk: s.sk || (() => 44), x: CX(c[0]), y: CY(c[1]), c, d: 'd', ph: rn(0, 6), z: rn(0, 9), top: s.top || b.c1, cap: s.nocap ? null : b.c1, apron: s.tie ? null : b.c2, tie: s.tie || null, leg: '#2f3344', skin: faceBits(s.p).sk, nrj: s.p.nrj == null ? 70 : s.p.nrj, mood: s.p.mood == null ? 60 : s.p.mood, idle: 0, job: null, path: null, it: null, cmd: []};
+    const b = Z.o.brand, e = {id: s.id, p: s.p, me: !!s.me, post: k, sk: s.sk || (() => 44), x: CX(c[0]), y: CY(c[1]), c, d: 'd', ph: rn(0, 6), z: rn(0, 9), top: s.top || b.c1, cap: s.nocap ? null : b.uni ? (b.uni.hat === 'std' ? b.uni.hc : null) : b.c1, u: b.uni && !s.me && !s.tie ? b.uni : null, apron: s.tie ? null : b.c2, tie: s.tie || null, leg: '#2f3344', skin: faceBits(s.p).sk, nrj: s.p.nrj == null ? 70 : s.p.nrj, mood: s.p.mood == null ? 60 : s.p.mood, idle: 0, job: null, path: null, it: null, cmd: []};
     Z.E.push(e); return e;
   }
   const eff = (Z, e, k) => { const v = e.me ? 62 : e.sk(k); return (0.6 + v / 100 * 0.78) * (0.72 + 0.28 * clamp(e.nrj) / 100) * (0.9 + 0.14 * clamp(e.mood) / 100) * (Z.boost > 0 ? 1.5 : 1) * (e.slow > 0 ? 0.55 : 1) * Z.kk; };
@@ -175,7 +175,7 @@ const LVS = (() => {
     // une viande oubliée finit par brûler toute seule
     G.sl.forEach((s, i) => { if (s && s.t > 2.6) { G.sl[i] = null; Z.n.burn++; fx(Z, 'smoke', CX(Z.W.by.grill.x) + i * 8, WALL + Z.W.by.grill.y * C - 20); } }); F.bk.forEach((b, i) => { if (b && b.t > 2.8) { F.bk[i] = null; Z.n.burn++; fx(Z, 'smoke', CX(Z.W.by.frite.x) + i * 10, WALL + Z.W.by.frite.y * C - 20); } });
     for (const e of Z.E) { if (!cold || e.me) stepE(Z, e, dt); if (Z.mode === 'day' && !e.me) e.nrj = clamp(e.nrj - dt * (e.job ? 0.24 : -0.35) * (Z.tire || 1), 3, 100); }
-    for (const c of Z.C) stepC(Z, c, dt); Z.C = Z.C.filter(c => !c.dead); let k = 0; for (const c of Z.CAR) { stepCar(Z, c, c.st === 'out' ? 0 : k, dt); if (c.st !== 'out') k++; } Z.CAR = Z.CAR.filter(c => !c.dead);
+    if (Z.M) mlStep(Z, dt); for (const c of Z.C) stepC(Z, c, dt); Z.C = Z.C.filter(c => !c.dead); let k = 0; for (const c of Z.CAR) { stepCar(Z, c, c.st === 'out' ? 0 : k, dt); if (c.st !== 'out') k++; } Z.CAR = Z.CAR.filter(c => !c.dead);
     if (Z.lam > 0) { Z.arr -= dt * Z.lam; if (Z.arr <= 0) { Z.arr += rn(0.55, 1.45); if (Z.C.length < (Z.max || 16)) { if (Z.W.lane && Math.random() < 0.36 && Z.CAR.filter(c => c.st !== 'out').length < 4) addCar(Z); else cust(Z, Z.mk ? Z.mk(Z) : null); } } }
     for (const f of Z.FX) f.a += dt; Z.FX = Z.FX.filter(f => f.a < (f.k === 'txt' ? 1.3 : f.k === 'smoke' ? 1.5 : 0.8));
   }

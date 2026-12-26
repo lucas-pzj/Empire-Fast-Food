@@ -161,6 +161,7 @@ function jobInside() {
 function custSay(u, i) {
   if (i === 40) return pick(['🛵 « J’attends la commande 212. Depuis la 180. »', '🛵 « Quatrième étage, sans ascenseur, avec un chien. J’y retourne. »', '🛵 « Vos sacs sont les seuls qui ne fuient pas. »']);
   if (!u) return pick(['« Un grand menu, sans rien. — Sans rien ? — Sans rien dedans. »', '« Vous êtes nouveau ? Vous avez l’air perdu. »', '« C’est long. J’ai connu des hivers plus courts. »', '« Je viens pour les toilettes. Mais ça sent bon. »', '« Souriez, c’est contagieux. »', '« Mon numéro, c’est le 84. On en est au 12. »']);
+  if (u.br === 'own' && hsh(u.id + S.t + 'mk' + i) % 100 < 34) { const s = mkSay(u); if (s) return /^«/.test(s) ? s : '« ' + s + ' »'; }
   const r = calcUnit(u), F = [['clean', (u.clean - 62) / 22], ['speed', (r.speed - 0.86) * 5], ['food', (r.Q - 52) / 20], ['price', (0.95 - r.P) * 3 + (r.Q - 50) / 60], ['deco', (rs(u).eq.deco || 0) * 0.9 - 0.7]], w = F[hsh(u.id + S.t + i) % F.length]; if (i >= 20) { const q = r.load; return q > 1.02 ? '« Vingt minutes que j’attends. J’ai fait un ami dans la file. »' : q > 0.85 ? '« Ça avance. Doucement, mais ça avance. »' : '« Déjà mon tour ? Je n’ai pas encore choisi ! »'; }
   const a = REVS[w[0]][w[1] > 0 ? 'p' : 'm'].filter(x => !/\{p\}/.test(x)); return '« ' + a[hsh(i + u.id + S.t) % a.length] + ' »';
 }

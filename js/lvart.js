@@ -4,6 +4,7 @@
 const LVA = (() => {
   let PX = 2; const CA = new Map(), C = 40;
   const setPx = v => { v = Math.min(3, Math.max(1.5, v)); if (Math.abs(v - PX) > 0.2) { PX = v; CA.clear(); } };
+  const hiPx = v => { v = Math.min(8, Math.max(1.5, v)); if (Math.abs(v - PX) > 0.2) { PX = v; CA.clear(); } };   // pour les films, vus de près
   function spr(key, w, h, draw) { let s = CA.get(key); if (s) return s; if (CA.size > 520) CA.clear(); const c = document.createElement('canvas'); c.width = Math.ceil(w * PX); c.height = Math.ceil(h * PX); const x = c.getContext('2d'); x.scale(PX, PX); x.lineJoin = 'round'; draw(x, w, h); s = {c, w, h}; CA.set(key, s); return s; }
   const put = (x, s, X, Y, k, fl) => { if (fl) { x.save(); x.translate(X + s.w * (k || 1), Y); x.scale(-1, 1); x.drawImage(s.c, 0, 0, s.w * (k || 1), s.h * (k || 1)); x.restore(); } else x.drawImage(s.c, X, Y, s.w * (k || 1), s.h * (k || 1)); };
   // ---------- Traits de base ----------
@@ -17,14 +18,15 @@ const LVA = (() => {
   const mix = (a, b, k) => { const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
   const dk = (c, k) => mix(c, '#1a0a05', k == null ? 0.22 : k), lt = (c, k) => mix(c, '#ffffff', k == null ? 0.25 : k);
   // ---------- Petit lecteur de SVG : réutilise les visages et les burgers déjà dessinés dans le jeu ----------
-  const AT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'font-size', 'text-anchor', 'font-weight'];
+  const AT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'font-size', 'text-anchor', 'font-weight', 'font-family'];
   function svgIn(x, n, st) {
     for (const e of n.children) {
       const s = Object.assign({}, st), N = k => +(e.getAttribute(k) || 0); for (const a of AT) if (e.hasAttribute(a)) s[a] = e.getAttribute(a);
       x.save(); const tr = e.getAttribute('transform'); if (tr) for (const m of tr.matchAll(/(\w+)\(([^)]*)\)/g)) { const v = m[2].split(/[\s,]+/).filter(Boolean).map(Number); if (m[1] === 'translate') x.translate(v[0], v[1] || 0); else if (m[1] === 'scale') x.scale(v[0], v[1] == null ? v[0] : v[1]); else if (m[1] === 'rotate') { x.translate(v[1] || 0, v[2] || 0); x.rotate(v[0] * Math.PI / 180); x.translate(-(v[1] || 0), -(v[2] || 0)); } }
       const op = e.getAttribute('opacity'); if (op) x.globalAlpha *= +op; let p = null; const k = e.tagName;
       if (k === 'path') p = new Path2D(e.getAttribute('d')); else if (k === 'circle') { p = new Path2D(); p.arc(N('cx'), N('cy'), N('r'), 0, 7); } else if (k === 'ellipse') { p = new Path2D(); p.ellipse(N('cx'), N('cy'), N('rx'), N('ry'), 0, 0, 7); } else if (k === 'rect') { p = new Path2D(); const r = Math.min(N('rx') || N('ry'), N('width') / 2, N('height') / 2); if (p.roundRect && r) p.roundRect(N('x'), N('y'), N('width'), N('height'), r); else p.rect(N('x'), N('y'), N('width'), N('height')); }
-      if (p) { if (s.fill && s.fill !== 'none') { x.fillStyle = s.fill; x.fill(p); } if (s.stroke && s.stroke !== 'none') { x.strokeStyle = s.stroke; x.lineWidth = +s['stroke-width'] || 1; x.lineCap = s['stroke-linecap'] || 'butt'; x.stroke(p); } }
+      if (p) { if (s.fill && s.fill !== 'none') { x.fillStyle = s.fill; x.fill(p); } if (s.stroke && s.stroke !== 'none') { x.strokeStyle = s.stroke; x.lineWidth = +s['stroke-width'] || 1; x.lineCap = s['stroke-linecap'] || 'butt'; if (s['stroke-linejoin']) x.lineJoin = s['stroke-linejoin']; if (s['stroke-dasharray']) x.setLineDash(s['stroke-dasharray'].split(/[ ,]+/).map(Number)); x.stroke(p); } }
+      else if (k === 'text' && e.textContent) { x.fillStyle = s.fill; x.font = (s['font-weight'] || 400) + ' ' + (s['font-size'] || 16) + 'px ' + (s['font-family'] || 'Barlow,sans-serif'); x.textAlign = {middle: 'center', end: 'right'}[s['text-anchor']] || 'left'; x.textBaseline = 'alphabetic'; x.fillText(e.textContent, N('x'), N('y')); }
       svgIn(x, e, s); x.restore();
     }
   }
@@ -33,22 +35,23 @@ const LVA = (() => {
   // ---------- Les têtes ----------
   function headF(p, o) {
     const md = o.mood != null ? o.mood : p.mood == null ? 60 : p.mood, b = md < 30 ? 20 : md < 50 ? 42 : md < 72 ? 62 : 84, ex = o.exp === 'o' ? 'o' : o.exp === 'tear' ? 'tear' : '';
-    return spr('hf' + (p.id || p.n) + '|' + (p.fs || '') + b + (o.cap || '') + (p.nrj != null && p.nrj < 25 ? 'z' : '') + ex, 48, 46, x => svg(x, faceIn(Object.assign({}, p, {mood: b}), {cap: o.cap, exp: ex || null}).replace(/<path d="M7 48c0-9[^>]*>/, '')));
+    return spr('hf' + (p.id || p.n) + '|' + (p.fs || '') + b + (o.cap || '') + (o.u ? o.u.k : '') + (p.nrj != null && p.nrj < 25 ? 'z' : '') + ex, 48, 46, x => svg(x, faceIn(Object.assign({}, p, {mood: b}), {cap: o.cap, u: o.u, exp: ex || null}).replace(/<path d="M7 48c0-9[^>]*>/, '').replace(/<g data-ut="1">.*?<\/g>(?=<ellipse cx="24" cy="23")/, '')));
   }
   function headB(p, o) {
-    return spr('hb' + (p.id || p.n) + '|' + (p.fs || '') + (o.cap || ''), 48, 46, x => {
+    return spr('hb' + (p.id || p.n) + '|' + (p.fs || '') + (o.cap || '') + (o.u ? o.u.k : ''), 48, 46, x => {
       const b = faceBits(p), h = b.hc, st = b.st, sk = b.sk; R(x, 20, 29, 8, 9, 3, sk); E(x, 13.6, 24, 2.2, 2.4, sk); E(x, 34.4, 24, 2.2, 2.4, sk);
       E(x, 24, 22.5, 10.9, 12.2, !b.f && st === 5 ? sk : h);
       if (b.f) { if (st === 0 || st === 5) P(x, 'M12 20c0-13 24-13 24 0l1.6 16q-13.600 5-27.200 0z', h); else if (st === 1) P(x, 'M12 21c0-14 24-14 24 0v11q-12 4-24 0z', h); else if (st === 2) { E(x, 24, 8, 6, 5.6, h); S1(x, 'M20 12q4 2.500 8 0', dk(h, 0.4), 1.4, 0.5); } else if (st === 3) { P(x, 'M20.500 15h7l2.500 20q-6 5-12 0z', dk(h, 0.12)); R(x, 20, 15, 8, 3, 1.5, '#e0443a'); } else for (const [a, c, r] of [[14, 19, 6.5], [34, 19, 6.5], [15, 28, 5.5], [33, 28, 5.5], [24, 14, 8], [24, 27, 8]]) E(x, a, c, r, r, h); }
-      else { if (b.long) P(x, 'M12.400 19c-1.800 8-1.400 13 .2 16.500h22.800c1.600-3.500 2-8.500.2-16.500z', h); if (st === 2) for (const [a, c] of [[15, 16], [20, 12], [28, 12], [33, 16], [14, 22], [34, 22], [24, 20]]) E(x, a, c, 5, 5, h); if (st === 5) S1(x, 'M14 25q10 8 20 0', h, 4, 0.9); }
+      else { if (b.long) P(x, 'M12.400 19c-1.800 8-1.400 13 .2 16.500h22.800c1.600-3.500 2-8.500.2-16.500z', h); if (st === 2) for (const [a, c] of [[15, 16], [20, 12], [28, 12], [33, 16], [14, 22], [34, 22], [24, 20]]) E(x, a, c, 5, 5, h); if (st === 5) P(x, 'M13.200 21.500q10.800 5.500 21.600 0 .4 7-3.200 10.300-7.600 3.800-15.200 0-3.600-3.300-3.200-10.300z', h); }
       S1(x, 'M18 30q6 3 12 0', '#000', 1.6, 0.12);
       if (o.cap) { P(x, 'M12.300 20c0-16 23.400-16 23.400 0z', o.cap); P(x, 'M19 20a5 4.200 0 0 1 10 0z', b.f || st !== 5 ? h : sk); R(x, 12.3, 18.4, 23.4, 2.6, 1.2, dk(o.cap, 0.3)); }
-      else if (!b.f && st !== 5) S1(x, 'M17 13q7-4.500 14 0', '#fff', 1.5, 0.12);
+      else if (!b.f && st !== 5 && !(o.u && o.u.hat !== 'rien')) S1(x, 'M17 13q7-4.500 14 0', '#fff', 1.5, 0.12);
+      if (o.u) { const q = (o.u.hat === 'std' ? '' : uhatSvg(o.u.hat, o.u.hc, o.u.d, 1)) + accSvg(o.u, 1); if (q) svg(x, q); }
     });
   }
   // ---------- Une personne entière. m : x,y pieds ; d direction u/d/l/r ; ph phase de marche ; mv marche ; pose ; top, leg, skin, apron ; h tête ; it objet porté ----------
   function man(x, m, t) {
-    const s = m.s || 1, w = m.mv ? Math.sin(m.ph) : 0, side = m.d === 'l' || m.d === 'r', f = m.d === 'l' ? -1 : 1, up = m.d === 'u', sit = m.pose === 'sit', b = sit ? 0 : m.mv ? -Math.abs(w) * 1.7 : Math.sin(t * 2.4 + (m.z || 0)) * 0.55, sk = m.skin || '#efc6a1', top = m.top, tp2 = dk(top, 0.16), wk = m.pose === 'work' ? Math.sin(t * 11 + (m.z || 0)) : 0;
+    const s = m.s || 1, w = m.mv ? Math.sin(m.ph) : 0, side = m.d === 'l' || m.d === 'r', f = m.d === 'l' ? -1 : 1, up = m.d === 'u', sit = m.pose === 'sit', b = sit ? 0 : m.mv ? -Math.abs(w) * 1.7 : Math.sin(t * 2.4 + (m.z || 0)) * 0.55, sk = m.skin || '#efc6a1', U = m.u, top = U ? uniSkin(U) : m.top, tp2 = dk(U ? uniArm(U) : top, 0.16), hd = U && U.acc === 'gants' ? '#fff' : sk, wk = m.pose === 'work' ? Math.sin(t * 11 + (m.z || 0)) : 0;
     x.save(); x.translate(m.x, m.y); if (m.hop) x.translate(0, -Math.abs(Math.sin(t * 9)) * 6); if (m.shk) x.translate(Math.sin(t * 40) * 1.2, 0); x.scale(s, s);
     if (!sit) {
       E(x, 0, 0.5, 11, 3.8, 'rgba(35,14,6,.2)'); const lg = m.leg || '#3a3f55', sh = '#2a1a16';
@@ -56,13 +59,14 @@ const LVA = (() => {
       else { const a = Math.max(0, w) * 3, c = Math.max(0, -w) * 3; R(x, -7.6, -10 - a, 6.8, 9.4, 2.4, lg); R(x, 0.8, -10 - c, 6.8, 9.4, 2.4, dk(lg, 0.1)); R(x, -8, -2.8 - a, 7.4, 3.4, 1.6, sh); R(x, 0.6, -2.8 - c, 7.4, 3.4, 1.6, sh); }
     }
     x.translate(0, b);
-    const it = m.it, car = !!it || m.pose === 'carry', arm = (ax, ay, bx, by, c) => { x.strokeStyle = c; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); E(x, bx, by, 2.5, 2.5, sk); }, item = (X, Y) => { if (it) it(x, X, Y); };
+    const it = m.it, car = !!it || m.pose === 'carry', arm = (ax, ay, bx, by, c) => { x.strokeStyle = c; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); E(x, bx, by, 2.5, 2.5, hd); }, item = (X, Y) => { if (it) it(x, X, Y); };
     if (up && car) item(0, -15);
     if (up) { if (car) { arm(-9, -20, -6, -13, tp2); arm(9, -20, 6, -13, tp2); } else if (m.pose === 'cheer') { arm(-9, -21, -13, -31, tp2); arm(9, -21, 13, -31, tp2); } else { arm(-10, -20, -11 - wk * 1.5, -11 - Math.max(0, w) * 3, tp2); arm(10, -20, 11 + wk * 1.5, -11 - Math.max(0, -w) * 3, tp2); } }
     if (side && !car) arm(-f * 1.5, -20, -f * 1.5 - w * 6, -10.5, tp2);
     // torse
     R(x, side ? -7.6 : -9.6, -24.5, side ? 15.2 : 19.2, 17, 6, top); if (m.bag && up) { R(x, -7, -24, 14, 15, 4.5, m.bag); R(x, -4.5, -17, 9, 6, 2, dk(m.bag, 0.2)); }
-    if (m.apron) { if (up) { R(x, -9.4, -14.5, 18.8, 2, 1, m.apron); S1(x, 'M0 -13.500l-3 4M0 -13.500l3 4', m.apron, 1.6); } else if (side) { P(x, f > 0 ? 'M0 -22h7.400v14.500h-7.400z' : 'M0 -22h-7.400v14.500h7.400z', '#fff', 0.94); R(x, f > 0 ? 0 : -7.4, -15, 7.4, 1.8, 0, m.apron); } else { P(x, 'M-5.600 -22.500h11.200v3.500q3 .6 3 3v8.500h-17.200v-8.500q0-2.400 3-3z', '#fff', 0.94); R(x, -8.6, -15.4, 17.2, 1.9, 0, m.apron); } }
+    if (U) { const v = up ? 'b' : side ? 's' : 'f'; uniTors(x, U, v, f); uniApr(x, U, v, f); uniAcc(x, U, v); uniLogo(x, U, U.L, U.name, v); }
+    else if (m.apron) { if (up) { R(x, -9.4, -14.5, 18.8, 2, 1, m.apron); S1(x, 'M0 -13.500l-3 4M0 -13.500l3 4', m.apron, 1.6); } else if (side) { P(x, f > 0 ? 'M0 -22h7.400v14.500h-7.400z' : 'M0 -22h-7.400v14.500h7.400z', '#fff', 0.94); R(x, f > 0 ? 0 : -7.4, -15, 7.4, 1.8, 0, m.apron); } else { P(x, 'M-5.600 -22.500h11.200v3.500q3 .6 3 3v8.500h-17.200v-8.500q0-2.400 3-3z', '#fff', 0.94); R(x, -8.6, -15.4, 17.2, 1.9, 0, m.apron); } }
     else if (m.tie) P(x, 'M-1.600 -23.500h3.200l1.400 9-3 3-3-3z', m.tie);
     // tête
     const H = up ? headB(m.p, m) : headF(m.p, m), hk = 0.8; put(x, H, -19.2 + (side ? f * 1.4 : 0), -51 + (m.nod ? Math.sin(t * 8) * 1.2 : 0), hk, m.d === 'l');
@@ -101,5 +105,5 @@ const LVA = (() => {
   };
   const mach = (k, l, c1, c2) => spr('m' + k + l + c1 + (c2 || ''), ['grill', 'frite', 'montage'].includes(k) ? 80 : 40, 88, x => { x.translate(0, 44); M[k](x, l, c1, c2); });
 
-  return {C, setPx, px: () => PX, spr, put, R, E, P, S1, T, emo, mix, dk, lt, svg, headF, headB, man, dish, fries, drink, cone, bag, tray, patty, box, M, mach, pth};
+  return {C, setPx, hiPx, px: () => PX, spr, put, R, E, P, S1, T, emo, mix, dk, lt, svg, headF, headB, man, dish, fries, drink, cone, bag, tray, patty, box, M, mach, pth};
 })();
