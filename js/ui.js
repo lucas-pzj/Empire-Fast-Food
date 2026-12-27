@@ -284,6 +284,7 @@ function tabVie() {
   const H = HOMES[S.home], C = CARS[S.car], p = PP(S.partner);
   let h = card('🏡 Ta vie', `<div class="pcard">${face(me(), 66)}<div><b>${esc(S.name)} ${esc(S.sur)}</b><small>${S.age} ans · ${esc(statusLine())}</small><button class="mini" data-a="looks" style="margin-top:6px">🪞 Changer de tête</button></div></div><div class="plan"><div><span>Logement</span><b>${H.e} ${H.n}${S.homeOwned ? ' (à toi)' : ''}</b></div><div><span>Voiture</span><b>${C.e} ${C.n}</b></div><div><span>Amour</span><b>${p ? (S.married ? '💍 ' : '💘 ') + esc(p.n) : 'Célibataire'}</b></div><div><span>Enfants</span><b>${S.kids.length ? S.kids.map(k => esc(k.n.split(' ')[0]) + ' (' + kidAge(k) + ' ans)').join(', ') : 'Aucun'}</b></div>${S.flags.cat ? `<div><span>Chat</span><b>🐈 ${esc(S.flags.cat)}</b></div>` : ''}<div><span>Dépenses perso</span><b>${fmt(livingCost())}/mois</b></div><div><span>Placements</span><b>${fmt(invValue())}</b></div></div>` +
     gaugeRow('❤️ Santé', S.health) + gaugeRow('😊 Moral', S.happy) + gaugeRow('😰 Stress', S.stress, true) + (p ? gaugeRow('💞 Couple', p.rel) : '') + (S.addict > 10 ? gaugeRow('🎰 Addiction au jeu', S.addict, true) : ''));
+  if (!S.story) h += card('👪 La famille', FAM8.html());
   h += card('🌍 Pays', `<p>Tu vis en ${ALLC[S.ctry || 'fr'].e} <b>${ALLC[S.ctry || 'fr'].n}</b>.</p>` + acts(['expat']));
   h += card('🎉 Se faire du bien', acts(['sport', 'soiree', 'jeux', 'vacances', 'psy', 'casinoA']));
   h += card('💘 Amour et famille', acts(['draguer', 'restoamour', 'famille', 'mariage']));
