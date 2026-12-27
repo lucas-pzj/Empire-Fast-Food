@@ -266,6 +266,7 @@ function eduMonth() {
 // ---------- Vie perso ----------
 function kidAge(k) { return Math.floor((S.t - k.t) / 12); }
 function livingCost() {
+  if (window.MEGA) return 0;
   const H = HOMES[S.home], C = CARS[S.car];
   const home = S.homeOwned ? H.buy * 0.0009 : H.r;
   const kids = sum(S.kids, k => kidAge(k) < 20 ? 420 : 0);
