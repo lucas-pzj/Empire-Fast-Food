@@ -32,14 +32,7 @@ act('aider', {l: 'Aider les collègues', d: 'Réputation +, ambiance +', ok: isJ
 act('elearn', {l: 'Formation interne', d: 'Modules e-learning de l’enseigne', ok: isJob, f: () => ok('Tu connais les procédures par cœur.', {skill: 4, stress: 1})});
 act('raise', {l: 'Demander une augmentation', d: 'Selon ta perf et ton boss', max: 1, ok: () => { if (!S.job) return 'Tu n’as pas de job'; if (S.t - (S.job.ask || -99) < 6) return 'Attends au moins 6 mois entre deux demandes'; return true; },
   f: () => { S.job.ask = S.t; if (chance(0.25 + (S.perf - 55) / 100 + (S.job.rel - 50) / 200)) { S.job.raise = (S.job.raise || 0) + 0.05; return ok('Accordé : +5 % !', {happy: 5}); } return ok('Refusé. « La conjoncture, tu comprends… »', {rel: -4}); }});
-act('askpromo', {l: 'Demander une promotion', d: 'Il faut l’ancienneté et la compétence', max: 1, ok: isJob, f: () => {
-  const j = S.job, nx = nextRank(j); if (!nx) return 'Tu es déjà tout en haut de ' + rr(j.ch) + '.';
-  const fast = S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1, mo = Math.round(nx.min * fast);
-  if (j.months < mo) return `Pas encore : il te faut ${mo} mois d’ancienneté (tu en as ${j.months}).`;
-  if (S.skill < nx.sk) return `Pas encore : il te faut ${nx.sk} de compétence (tu as ${Math.round(S.skill)}).`;
-  if (nx.l >= 8 && S.rep < 40) return 'Il te faut plus de réputation (40) pour ce niveau.';
-  if (chance(0.35 + (S.perf - 60) / 80 + (j.rel - 50) / 150)) return promoModal();
-  return ok('« On en reparle dans quelques mois. »', {rel: -2}); }});
+act('askpromo', {l: 'Monter en grade', d: 'Coups d’éclat, piston et épreuve', max: 99, menu: true, ok: isJob, f: () => MONTS.m.fiche()});
 act('postuler', {l: 'Postuler ailleurs', d: 'Voir les offres des autres enseignes', max: 1, ok: () => S.crime.record > 1 ? 'Ton casier fait peur aux recruteurs' : true, f: () => jobOffersModal()});
 act('chercher', {l: 'Chercher un taf dans le fast-food', d: 'Les enseignes recrutent toute l’année', max: 3, ok: () => S.job ? 'Tu as déjà un job' : S.co && S.co.units.length ? 'Tu es déjà patron' : true, f: () => jobOffersModal()});
 act('demission', {l: 'Démissionner', d: 'Rendre ton tablier', menu: true, max: 99, ok: isJob, f: () => ({e: '🚪', cat: 'job', title: 'Démissionner ?', text: `Tu quittes ton poste de ${rankName(S.job.ch, S.job.rank)} chez ${esc(rr(S.job.ch))}. Plus de salaire à partir du mois prochain.`,

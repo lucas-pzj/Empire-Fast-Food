@@ -210,7 +210,7 @@ function tabHome() {
   } else if (S.job) {
     const j = S.job, nx = nextRank(j);
     h += card('Ton taf', `<div class="kpis">${kpi('Poste', esc(rankName(j.ch, j.rank)))}${kpi('Salaire', fmt(jobSalary()) + '/mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 Ton manager', j.rel)}` +
-      (nx ? `<p class="mut sm">Prochain poste : <b>${esc(nx.n)}</b> · il faut ${Math.round(nx.min * (S.edu.done.bts || S.edu.done.ecole ? 0.7 : 1))} mois d’ancienneté (tu en as ${j.months}) et ${nx.sk} de compétence (tu as ${Math.round(S.skill)}), plus une perf d’au moins 62.</p>` : ''));
+      MONTS.m.html());
   } else {
     h += card('Ton avenir', '<p>Tu n’as ni job ni business. Trouve un taf, monte ta marque ou signe une franchise.</p>' + acts(['chercher', 'lancer', 'devenirfr']));
   }
@@ -246,8 +246,8 @@ function tabWork() {
   } else if (S.job) {
     const j = S.job, nx = nextRank(j), boss = PP(j.boss);
     jobInit(); h += jobPostHtml();
-    h += card('💼 ' + esc(rankName(j.ch, j.rank)) + ' chez ' + esc(RIVALS[j.ch].n), `<div class="kpis">${kpi('Salaire net', fmt(jobSalary()))}${kpi('Ancienneté au poste', j.months + ' mois')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 ' + esc(boss ? first(boss) : 'Ton manager'), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} avertissement${j.warn > 1 ? 's' : ''} : au 3ᵉ, c’est la porte.</p>` : ''}` +
-      (nx ? `<p class="mut sm">Prochain poste : <b>${esc(nx.n)}</b> (${fmt(nx.s * S.eco.infl * (ALLC[S.ctry || 'fr'].w || 1))}).</p>` : '<p class="good sm">Tu es au sommet de ' + esc(RIVALS[j.ch].n) + ' !</p>') + acts(['bosser', 'hsup', 'lecher', 'elearn', 'raise', 'askpromo']));
+    h += card('💼 ' + esc(rankName(j.ch, j.rank)) + ' chez ' + esc(RIVALS[j.ch].n), `<div class="kpis">${kpi('Salaire net', fmt(jobSalary()))}${kpi('Coups d’éclat', nx ? MONTS.m.faits() + ' sur ' + MONTS.m.need() : '✓')}</div>${gaugeRow('📊 Ta perf', S.perf)}${gaugeRow('🤝 ' + esc(boss ? first(boss) : 'Ton manager'), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} avertissement${j.warn > 1 ? 's' : ''} : au 3ᵉ, c’est la porte.</p>` : ''}` +
+      (nx ? MONTS.m.html(1) : '<p class="good sm">Tu es au sommet de ' + esc(RIVALS[j.ch].n) + ' !</p>') + acts(['bosser', 'hsup', 'lecher', 'elearn', 'raise', 'askpromo']));
     h += card('🎓 Formations', (S.edu.cur ? `<p>En cours : <b>${EDU[S.edu.cur.k].n}</b> (encore ${S.edu.cur.left} mois)</p>` : '') + acts(['edu']));
     h += card('🚀 Ton avenir', '<p class="mut">Un jour, tu seras le patron. Il te faut un apport : la banque prête 80 % du projet.</p>' + acts(['lancer', 'devenirfr', 'postuler', 'demission']));
   } else {

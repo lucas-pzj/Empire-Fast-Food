@@ -39,7 +39,7 @@ function promoModal() {
     choices: [
       {l: 'J’accepte, let’s go', s: 'Salaire en hausse, plus de stress', f: () => { j.rank = nx.l; j.months = 0; j.raise = 0; S.xp.best = Math.max(S.xp.best, j.rank); fx({stress: 6, rep: 3, happy: 8});
         ach('promo1'); if (j.rank >= 4) ach('manager'); if (j.rank >= 6) ach('directeur'); logm('⬆️ Promu ' + nx.n + ' chez ' + rr(j.ch)); return '🎉 Te voilà ' + nx.n + ' !'; }},
-      {l: 'Non merci, pas maintenant', s: 'Le boss est un peu vexé', f: () => { j.rel = clamp(j.rel - 5); j.months = Math.max(0, j.months - 6); return 'Tu restes à ton poste.'; }}
+      {l: 'Non merci, pas maintenant', s: 'Le boss est un peu vexé', f: () => { j.rel = clamp(j.rel - 5); return 'Tu restes à ton poste.'; }}
     ]};
 }
 function firedModal(why) {

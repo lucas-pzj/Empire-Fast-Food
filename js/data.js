@@ -140,19 +140,19 @@ const GLOBAL_CHAINS = ['macdollar','burgerkong','pft','fiftygars'];
 const JOB_CHAINS = ['macdollar','burgerkong','pft','kwik','fiftygars','popeyes','bigfernand','blackwhite','carlsjr','steaknshake','bchef','burgerfries','pny','blend','hank','hollys','memphis','ninkasi'];
 
 // ---------- Carrière salariée ----------
-// s = salaire net mensuel, min = mois d'ancienneté dans le poste précédent, sk = compétence exigée
+// s = salaire net mensuel, sk = compétence exigée
 const RANKS = [
-  {n:'Équipier', s:1450, min:0, sk:0},
-  {n:'Équipier polyvalent', s:1520, min:4, sk:12},
-  {n:'Formateur', s:1610, min:6, sk:18},
-  {n:'Responsable de zone', s:1720, min:7, sk:24},
-  {n:'Manager', s:2050, min:9, sk:32},
-  {n:'Premier assistant', s:2450, min:11, sk:40},
-  {n:'Directeur de restaurant', s:3300, min:13, sk:48},
-  {n:'Consultant opérations', s:4400, min:18, sk:58},
-  {n:'Directeur régional', s:6800, min:22, sk:67},
-  {n:'Directeur des opérations', s:11500, min:28, sk:77},
-  {n:'DG France', s:24000, min:34, sk:86}
+  {n:'Équipier', s:1450, sk:0},
+  {n:'Équipier polyvalent', s:1520, sk:12},
+  {n:'Formateur', s:1610, sk:18},
+  {n:'Responsable de zone', s:1720, sk:24},
+  {n:'Manager', s:2050, sk:32},
+  {n:'Premier assistant', s:2450, sk:40},
+  {n:'Directeur de restaurant', s:3300, sk:48},
+  {n:'Consultant opérations', s:4400, sk:58},
+  {n:'Directeur régional', s:6800, sk:67},
+  {n:'Directeur des opérations', s:11500, sk:77},
+  {n:'DG France', s:24000, sk:86}
 ];
 
 // ---------- Vie perso ----------
@@ -251,7 +251,7 @@ const frChainsOf = k => k === 'fr' ? chainsOf('fr') : GLOBAL_CHAINS.concat(chain
 
 
 // ---------- Intitulés de postes par enseigne ----------
-// Chaque échelle donne un nom aux 11 niveaux de RANKS (salaire, ancienneté, compétence). Les petites chaînes ont moins d'échelons.
+// Chaque échelle donne un nom aux 11 niveaux de RANKS (salaire, compétence). Les petites chaînes ont moins d'échelons.
 const LT = {
   mcdo: ['Équipier','Équipier polyvalent','Formateur','Responsable de zone','Manager','Premier assistant','Directeur de restaurant','Consultant opérations','Directeur régional','Directeur des opérations','DG France'],
   us:   ['Équipier','Équipier confirmé','Formateur','Shift leader','Manager','Assistant manager','Restaurant manager','District manager','Directeur régional','Directeur des opérations','Directeur général France'],
