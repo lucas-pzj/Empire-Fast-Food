@@ -107,3 +107,5 @@ const LVA = (() => {
 
   return {C, setPx, hiPx, px: () => PX, spr, put, R, E, P, S1, T, emo, mix, dk, lt, svg, headF, headB, man, dish, fries, drink, cone, bag, tray, patty, box, M, mach, pth};
 })();
+// les flammes des pubs
+const LVD = (() => { const {P} = LVA; const flame = (x, X, Y, t, k) => { for (let i = 0; i < 3; i++) { const h = (10 + Math.sin(t * 11 + i * 2) * 4) * k, a = X + (i - 1) * 9 * k; P(x, `M${a - 5 * k} ${Y}q-2-${h * 0.6} ${5 * k}-${h} q${7 * k} ${h * 0.4} ${5 * k} ${h}z`, i % 2 ? '#ffb12e' : '#ff6a2a'); P(x, `M${a - 2.4 * k} ${Y}q-1-${h * 0.3} ${2.6 * k}-${h * 0.55} q${3 * k} ${h * 0.25} ${2.4 * k} ${h * 0.55}z`, '#ffe08a'); } }; return {flame}; })();

@@ -1,6 +1,6 @@
 'use strict';
 // ===================== LES CLICS DES NOUVELLES PAGES =====================
-const looksModal = () => ({e: '🪞', cat: 'life', title: 'Ta tête', text: '<p class="mut sm">C’est elle qu’on voit en cuisine, au comptoir et pendant le rush.</p>' + looksHtml('look', S.look || 0), re: () => looksModal(), choices: [{l: 'Parfait'}]});
+const looksModal = () => ({e: '🪞', cat: 'life', title: 'Ta tête', text: '<p class="mut sm">C’est elle qu’on voit partout dans le jeu.</p>' + looksHtml('look', S.look || 0), re: () => looksModal(), choices: [{l: 'Parfait'}]});
 function open1(m) { if (m) { Q.unshift(m); showModal(); } }
 const curU = () => S.tab === 'team' ? unitById(S.tu) : unitById(S.rv);
 const eqToast = {grill: 'Le grill ronronne. Ne touche pas, c’est chaud.', frite: 'Trois paniers, un seul rêve : le doré parfait.', froid: '−18 °C. Quelqu’un a écrit « aidez-moi » dans le givre. C’est une blague. Sûrement.', caisse: 'La caisse fait « bip ». Elle fait toujours « bip ».', tables: 'Table 4 : trois serviettes, un ticket, un petit mot d’amour.', wc: 'Tu n’es pas prêt à y aller.', deco: 'Une affiche « Souriez, vous êtes nourris ».', ecran: 'Ça parle foot. Ça parle toujours foot.', glace: 'EN PANNE. Personne n’a jamais vu cette machine marcher.', jeux: 'Il manque une balle. Un enfant est peut-être encore dedans.', menu: 'Pain, sauce, salade, steak, fromage, pain. La poésie, quoi.', son: 'La radio passe la même chanson depuis 2019.', terrasse: 'Le parasol a vu des choses.'};
@@ -16,9 +16,8 @@ function LIVE_H() {
     medi: d => open1(mediModal(d.x, d.y)), meet: d => open1(meetModal(d.id)), eom: d => open1(eomModal(unitById(d.id))),
     post: d => open1(postModal(d.u, d.k)), plan: d => { const u = unitById(d.u); if (u) u.plan = d.k; done(); }, jpost: d => { S.job.post = d.k; done(); }, cvs: d => open1(cvModal(unitById(d.id))), recm: d => open1(hireModal(unitById(d.id))),
     // resto
-    rtab: d => { RSUB = d.k; render(); subTop(); }, amen: () => edOpen(curU()), lvbig: () => { LVB.big = !LVB.big; render(true); },
+    rtab: d => { RSUB = d.k; render(); subTop(); },
     in: d => { const i = d.k.indexOf(':'), t = i < 0 ? d.k : d.k.slice(0, i), v = d.k.slice(i + 1), u = viewU(); if (t === 'p') return open1(personModal(v)); if (t === 'c') return toast(custSay(u, +v)); if (t === 's') return open1(surModal(u)); if (t === 'r') { open1(regModal(u, v)); return; }
-      if (t === 'me') { if (u && u.closed > 0) return toast('Le resto est fermé. Tu fais les vitres.'); return svcOpen(u ? u.id : 'job'); }
       if (t === 'e') { if (!u) return toast(eqToast[v] || 'Rien à signaler.'); if (v === 'menu') { RSUB = 'carte'; render(); subTop(); return; } if (EQS[v]) open1(eqModal(u, v)); } },
     spot: d => { const u = viewU(); if (u) { spotDo(u, +d.i); done(); } },
     eqm: d => open1(eqModal(curU(), d.k)), mnt: d => { curU().rs.mnt = +d.v; done(); }, zclean: d => { const u = curU(), R = u.rs; S.used['zc' + u.id + d.k] = 1; R.z[d.k] = clamp(R.z[d.k] + 16); u.clean = clamp(zAvg(R)); R.sp = (R.sp || []).filter(x => x.z !== d.k); S.stress = clamp(S.stress + 0.5); done('🧼 ' + ZN[d.k][0] + ' : ça brille.'); },
@@ -28,9 +27,7 @@ function LIVE_H() {
     uch: d => { const u = curU(), c = unitModal(u.id).choices[+d.i]; if (!c || c.dis) return; const r = c.f(); if (r && typeof r === 'object' && r.title) Q.unshift(r); done(typeof r === 'string' ? r : ''); },
     // carte
     dish: d => open1(dishModal(d.id)), newdish: () => open1(rbStart()), dprice: d => { const r = menuOf().find(x => x.id === d.id); if (r) r.m = +d.v; Q[0] = dishModal(d.id); refreshModal(); save(); render(true); },
-    rbtab: d => { rbName(collectVals()); RB.tab = d.k; lab(); }, ing: d => { rbName(collectVals()); rbSet(d.k); flushNotes(); lab(); },
-    // service
-    srv: d => svcOpen(d.k)
+    rbtab: d => { rbName(collectVals()); RB.tab = d.k; lab(); }, ing: d => { rbName(collectVals()); rbSet(d.k); flushNotes(); lab(); }
   };
 }
 // le groupe s'ouvre sur le premier message auquel répondre

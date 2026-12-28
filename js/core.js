@@ -157,7 +157,7 @@ function baseState(o) {
     partner: null, married: false, kids: [], wantKid: false,
     crime: {black: 0, noire: 0, cut: false, mafia: false, lawyer: false, record: 0, prison: 0, fake: 0, gris: false},
     mil: newMil(), ppl: {}, eco: {conf: 1, commo: 1, infl: 1, rate: 0.045, shock: null}, rivals: {}, news: null,
-    hist: {nw: []}, log: [], ach: {}, flags: {}, seen: {}, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0};
+    hist: {nw: []}, log: [], ach: {}, flags: {maj8: 1, maj9: 1}, seen: {}, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0};
   for (const k in RIVALS) { const r = RIVALS[k]; S.rivals[k] = {u: r.u, N: r.N, Q: r.Q, P: r.P, sp: r.sp, g: rnd(-0.0005, 0.003), dead: false}; }
 }
 function startJob(chain, rank) {
@@ -211,7 +211,7 @@ function ensure(o) {
   if (!o.story) delete o.rivals.baron;
   brSync(o); if (o.co) for (const u of o.co.units || []) if (u.rs && u.rs.face && !RIVALS[u.rs.face.k] && u.rs.face.k !== 'baron') u.rs.face = null;
   for (const k in RIVALS) if (!o.rivals[k] && (k !== 'baron' || o.story)) o.rivals[k] = {u: RIVALS[k].u, N: RIVALS[k].N, Q: RIVALS[k].Q, P: RIVALS[k].P, sp: RIVALS[k].sp, g: 0.001, dead: false};
-  if (o.co) { o.co = Object.assign(newCompanyShape(), o.co); for (const u of o.co.units) { u.hist = u.hist || []; } }
+  if (o.co) { o.co = Object.assign(newCompanyShape(), o.co); for (const u of o.co.units) { u.hist = u.hist || []; if (u.rs && u.rs.ch) u.rs.ch = u.rs.ch.filter(c => CHS[c.k]); } }
   return o;
 }
 function newCompanyShape() { return {cash: 0, debts: [], brand: null, units: [], pay: 0, upg: {}, fr: null, intl: {}, stakes: {}, subs: {}, ipo: null, own: 1, last: null, hist: [], neg: 0, perk: 0, founded: 0}; }

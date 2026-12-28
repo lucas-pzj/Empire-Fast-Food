@@ -29,15 +29,12 @@ function restoPage(u) {
   return subTabs('rtab', RTABS.map((t, i) => [...t, T[i]]).filter(t => !S.story || S.story.un.includes(t[0])), RSUB, S.story ? 'n' + S.story.un.length : '') + body(u);
 }
 // ---------- Vue ----------
-function rushBtn(k) {
-  const J = k === 'job', o = J ? S.job.srv : (unitById(k).rs.srv && unitById(k).rs.srv.t === S.t ? unitById(k).rs.srv : null), rec = J ? (S.recs || {})[S.job.post] || 0 : unitById(k).rs.rec.srv || 0;
-  return `<button class="rushb ${o ? 'done' : ''}" data-a="srv" data-k="${k}"><i>${o ? '✅' : '🔥'}</i><span><b>${o ? 'Journée faite : ' + o.s + '/100' : J ? 'Faire ta journée' : 'Lancer une journée en direct'}</b><small>${o ? 'Tu peux rejouer pour battre ton record (' + rec + ')' : dayTheme(J ? null : unitById(k)).e + ' ' + esc(dayTheme(J ? null : unitById(k)).n) + (J ? ' · compte sur ta perf' : ' · compte sur le mois')}</small></span></button>`;
-}
+// le haut de la page : la façade, et le visiteur du mois s'il y en a un
+const visBtn = '<button class="vis" data-a="in" data-k="s:">❓ Un drôle de visiteur</button>';
 const repHtml = L => `<ul class="rep">${L.map(([e, t, s]) => `<li class="${s > 0 ? 'p' : s < 0 ? 'n' : ''}"><i>${e}</i><span>${esc(t)}</span></li>`).join('')}</ul>`;
 function rVue(u) {
   const R = u.rs, L = u.last, n = (R.sp || []).length, op = decOpen(u.id), jail = JAILED();
-  return `${lvBox(u.id)}<p class="cap">${surN(u) ? '❓ Un drôle de visiteur est là. ' : ''}Touche les gens, les clients, le matos${n ? ' et les taches (' + n + ' à nettoyer)' : ''}.</p><div class="inbar">${S.story && !S.story.un.includes('matos') ? '' : `<button data-a="amen">🛠️ Placer mes machines</button>`}<button data-a="rtab" data-k="matos">🧼 Propreté ${Math.round(u.clean)}</button></div>` +
-    (jail || u.closed > 0 ? '' : rushBtn(u.id)) +
+  return `<div class="fcd">${homeScene(u).svg}</div><div class="inbar">${surN(u) ? visBtn : ''}<button data-a="rtab" data-k="${S.story && !S.story.un.includes('matos') ? 'vue' : 'matos'}">🧼 Propreté ${Math.round(u.clean)}${n && !(S.story && !S.story.un.includes('matos')) ? ' · nettoyer' : ''}</button></div>` +
     card(op ? '⚖️ À trancher ce mois-ci' : '⚖️ Tranché ce mois-ci', decHtml(u.id)) +
     (R.rep && R.rep.length ? card('📋 Le mois dernier dans ton resto', repHtml(R.rep)) : '') +
     card('📊 Les chiffres', `<div class="kpis">${kpi('Clients', L ? nb(L.served) : '—')}${kpi('Chiffre d’affaires', L ? fmt(L.ca) : '—')}${kpi('Résultat', L ? sfmt(L.ebe) : '—', L ? (L.ebe >= 0 ? 'good' : 'bad') : '')}${kpi('Note', stars(u.R))}</div>` + (u.hist.length > 1 ? `<p class="mut sm">Résultat sur ${u.hist.length} mois</p>${barsHtml(u.hist.map(x => x.ebe))}` : ''));
@@ -87,7 +84,7 @@ function rQuar(u) {
 function rDef(u) {
   const R = u.rs;
   return card('🏆 Tes défis', R.ch.map((c, i) => { const D = CHS[c.k], [v, g] = D.v(u, c.s), pc = clamp(v / g * 100), r = D.r * Math.max(0.7, sc(u) * 1.6) * S.eco.infl; return `<div class="chg"><i>${D.e}</i><span><b>${D.n}</b><small>${D.d}</small><span class="bar" style="display:block"><u style="width:${c.ok ? 100 : pc}%"></u></span></span>${c.ok ? `<button data-a="chg" data-i="${i}">${fmt(r)}</button>` : `<em>${fmt(r)}</em>`}</div>`; }).join('') + `<p class="mut sm">Trois défis à la fois. Réussis ici : <b>${R.cup || 0}</b>.</p>`) +
-    card('📈 Records du resto', `<div class="kpis">${kpi('Meilleur CA', R.rec.ca ? fmt(R.rec.ca) : '—')}${kpi('Plus de clients', R.rec.cl ? nb(R.rec.cl) : '—')}${kpi('Meilleure note', stars(R.rec.R || u.R))}${kpi('Meilleur service', R.rec.srv ? R.rec.srv + '/100' : '—')}</div>`);
+    card('📈 Records du resto', `<div class="kpis">${kpi('Meilleur CA', R.rec.ca ? fmt(R.rec.ca) : '—')}${kpi('Plus de clients', R.rec.cl ? nb(R.rec.cl) : '—')}${kpi('Meilleure note', stars(R.rec.R || u.R))}</div>`);
 }
 // ---------- Réglages ----------
 function ucheHtml(u) { const m = unitModal(u.id); return `<div class="acts">${m.choices.map((c, i) => c.l === 'Fermer' ? '' : `<button class="act" data-a="uch" data-i="${i}" ${c.dis ? 'disabled' : ''}><span class="t"><b>${esc(c.l)}</b>${c.s ? `<small>${esc(c.s)}</small>` : ''}${c.dis ? `<small class="why">${esc(c.dis)}</small>` : ''}</span><span class="go">›</span></button>`).join('')}</div>`; }

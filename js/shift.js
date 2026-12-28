@@ -62,9 +62,9 @@ function jobLife() {
   // ta zone, si tu diriges
   if (j.rank >= 3 && j.rank <= 6) { leadInit(); const b = leadBoard(), F = avg(b.map(x => x.v)), m = avg(T.map(p => p.mood)); j.lead.sc = Math.round(clamp(F * 0.7 + m * 0.3)); S.perf = clamp(S.perf + (j.lead.sc - 50) * 0.1); for (const x of b) if (x.p) x.p.sk[x.k] = clamp(x.p.sk[x.k] + 0.6); }
   // employé du mois
-  const ys = S.perf * 0.6 + (j.srv ? j.srv.s * 0.35 : 14) + j.rel * 0.14 + j.pop * 0.1 + (j.camp || 0), ms = T.map(p => ({p, v: avg(Object.values(p.sk)) * 0.75 + p.mood * 0.25 + (j.fav === p.id ? 14 : 0) + rnd(-4, 16)})).sort((a, b) => b.v - a.v);
+  const ys = S.perf * 0.6 + 19 + j.rel * 0.14 + j.pop * 0.1 + (j.camp || 0), ms = T.map(p => ({p, v: avg(Object.values(p.sk)) * 0.75 + p.mood * 0.25 + (j.fav === p.id ? 14 : 0) + rnd(-4, 16)})).sort((a, b) => b.v - a.v);
   if (j.rank < 6) { if (ms.length && ys > ms[0].v) { j.eom = (j.eom || 0) + 1; j.eomL = 'me'; S.cash += Math.round(80 * S.eco.infl); E(null, {rep: 1, perf: 2, happy: 4}); note('🏅 Tu es l’employé du mois ! +' + fmt(80 * S.eco.infl)); if (j.eom === 1) logm('🏅 Employé du mois chez ' + RIVALS[j.ch].n); ach('eom'); for (const x of T) if (['ambi', 'drama'].includes(x.trait)) x.rel = clamp(x.rel - 4); } else if (ms.length) { j.eomL = ms[0].p.id; ms[0].p.mood = clamp(ms[0].p.mood + 9); } }
-  j.camp = 0; j.srv = null;
+  j.camp = 0;
   if (!j.fav || !j.mates.includes(j.fav) || chance(0.06)) j.fav = chance(0.75) ? pick(T.filter(p => clanOf(p) === 'd').concat(T)).id : null;
   j.dec = decPick('job', JDEC, T, null, chance(0.5) ? 3 : 2); chatNew('job', T, false); if (chance(0.75)) chatNew('job', T, false); if (chance(0.3)) chatNew('job', T, false);
   surNew(j); newRumor(); j.iss = !j.iss || j.iss.r || S.t - j.iss.t >= 2 ? (chance(0.55) ? {k: pick(Object.keys(ISSUES).filter(k => !j.iss || k !== j.iss.k)), t: S.t, r: null} : null) : j.iss;

@@ -60,11 +60,8 @@ Object.assign(REGS, {
 {
   const libre = () => S.crime.prison <= 0, M = (e, cat, title, text, choices) => ({e, cat, title, text, choices}), J = (id, w, cd, m, c) => EVENTS.push({id, w, cd, c: c ? () => isEmp() && c() : isEmp, m}), V = (id, w, cd, m, c) => EVENTS.push({id, w, cd, c: c ? () => libre() && c() : libre, m}), B = (id, w, cd, m, c) => EVENTS.push({id, w, cd, c: c ? () => isBoss() && c() : isBoss, m});
   const open = x => !(x.closed > 0) && !(x.build > 0), U0 = () => randUnit(open), okU = () => units(open).length > 0;
-  // « la jouer en direct » : lance la journée avec le bon décor
-  const live = (u, th, l) => !isMine(u) || (u.rs && u.rs.srv && u.rs.srv.t === S.t) ? [] : [{l: '🔥 ' + (l || 'Vivre cette journée en direct'), s: 'Court ou long, tu choisis', f: () => { visit(u); setTimeout(() => { if (S && S.co && !GM && !DY && unitById(u.id)) svcOpen(u.id, {th}); }, 80); return null; }}];
   // ----- Les gros moments -----
   B('euro', 1.7, 30, () => { const u = U0(); return M('💸', 'resto', 'Le burger à un euro', `Une affiche circule partout : « Le burger à 1 €, aujourd’hui seulement ». Avec ton logo. Ta signature. Et une photo de toi, enfant. Il y a quatre mille personnes devant ${UN(u)}.`, [
-    ...live(u, 'promo', 'Affronter la foule en direct'),
     {l: 'Tenir la promesse. À un euro', s: fmt(Math.round(inf(1400) * sc(u))), f: () => { u.boost += 0.26; u.fame = clamp(u.fame + 6, 0, 35); return ok('Trois mille huit cents burgers. À la fin, on servait du pain avec un mot gentil. Tout le monde a dit merci.', {co: -Math.round(inf(1400) * sc(u)), rep: 5, happy: 4, stress: 6}); }},
     {l: 'Dire la vérité au mégaphone', f: () => chance(0.55) ? ok('« C’est un faux ! » Un silence. Puis quelqu’un crie : « UN AUTRE ! » Ils restent. Ils paient plein tarif. Par admiration.', {rep: 3, happy: 5}) : (u.R = clamp(u.R - 0.08, 1, 5), ok('Quatre mille personnes ont fait « ouuuuh » en même temps. Ça décoiffe.', {rep: -3, stress: 6}))},
     {l: 'Baisser le rideau et faire le mort', f: () => { u.boost -= 0.08; return ok('Vous êtes restés six heures assis par terre, dans le noir, à manger des glaces. Le meilleur moment de l’année.', {happy: 7, rep: -4}); }}]); }, okU);
@@ -110,7 +107,6 @@ Object.assign(REGS, {
     {l: '« Lui ? C’est Didier. Il est en CDI. »', f: () => { u.fame = clamp(u.fame + 6, 0, 35); return ok('La journaliste éclate de rire. Le pays aussi. Il y a des t-shirts « Didier ». Le vrai Didier a disparu. Il touche des droits.', {rep: 3, happy: 8, co: inf(400)}); }},
     {l: 'Poser ton coude dessus', f: () => ok('Interview de onze minutes sans bouger le bras. On t’a trouvé « intense ». Ta chemise a été brûlée.', {rep: 2, stress: 5})}]); }, okU);
   B('baston2', 1.6, 28, () => { const u = U0(); return M('💥', 'resto', 'Baston générale', `Tout a commencé par une paille. Il y a maintenant soixante personnes debout sur les tables de ${UN(u)}. Un monsieur se sert d’un plateau comme bouclier. Un autre, d’un monsieur.`, [
-    ...live(u, 'match', 'Entrer dans la mêlée en direct'),
     {l: 'Monter sur le comptoir avec la lance à sauce', s: 'Ketchup, pleine pression', f: () => { u.clean = clamp(u.clean - 18); u.fame = clamp(u.fame + 6, 0, 35); return ok('Tout le monde est rouge. Plus personne ne sait qui est dans quel camp. Ils se sont mis à rire. Puis à lécher.', {happy: 11, rep: 3}); }},
     {l: 'Couper la lumière et passer un slow', f: () => chance(0.7) ? ok('Quand la lumière revient, onze couples dansent. Dont deux qui se tapaient dessus.', {rep: 4, happy: 7}) : ok('Dans le noir, c’était pire. On a perdu un néon, trois chaises et Bruno.', {co: -inf(700), stress: 5})},
     {l: 'Appeler la police', f: () => { u.boost -= 0.05; return ok('Ils sont arrivés à quatre. Ils sont repartis à deux. Les deux autres mangeaient.', {rep: -1, stress: 2}); }}]); }, okU);

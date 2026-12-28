@@ -171,8 +171,8 @@ function dockHtml() {
 
 // ---------- Onglet Accueil ----------
 const bestUnit = () => homeU();   // l'accueil montre toujours ton resto à toi
-function homeScene() {
-  const u = bestUnit();
+function homeScene(v) {
+  const u = v || bestUnit();
   if (u) { const b = unitBrand(u), L = u.last; return {svg: scene({...scOf(u), crowd: L ? Math.min(9, Math.round(L.served / KINDS[u.kind].cap * 9) + 1) : 4, closed: u.closed > 0, build: u.build > 0}), cap: 'Ton resto : ' + unitName(u), id: u.id}; }
   if (S.job) { const R = RIVALS[S.job.ch]; return {svg: scene({kind: R.fr.k.includes('drive') ? 'drive' : R.fr.k.includes('resto') ? 'resto' : 'snack', c1: R.c1, c2: R.c2, name: R.n, crowd: 5, me: true}), cap: 'Ton resto : tu bosses ici comme ' + rankName(S.job.ch, S.job.rank).toLowerCase()}; }
   if (S.co && S.co.brand) return {svg: scene({kind: 'snack', c1: S.co.brand.c1, c2: S.co.brand.c2, name: S.co.brand.name, crowd: 0, lg: (mkOf() || {}).logo}), cap: 'Ta marque attend son premier point de vente'};
@@ -327,9 +327,8 @@ const GUIDE = [
   ['📅', 'Le temps', 'Chaque « Mois suivant » fait tourner le jeu. Entre deux mois, fais tout ce que tu veux : la plupart des actions se font une fois par mois.'],
   ['💼', 'Salarié', 'Choisis ton poste, joue ton service, tranche les petites histoires du mois. Bosse, monte en grade, économise : un bon directeur peut se voir offrir une franchise.'],
   ['👥', 'Les gens', 'Chacun a son caractère, son humeur et sa mémoire. Discute pour découvrir ce qu’il aime. Un ❗ veut dire qu’on a un truc important à te dire. Les proches restent dans ton carnet et peuvent te suivre… ou ouvrir en face.'],
-  ['❤️', 'Ton resto', 'Le premier que tu ouvres, tu le gères toi-même, à vie. Dans la vue, tout se touche : gens, clients, matos, taches.'],
+  ['❤️', 'Ton resto', 'Le premier que tu ouvres, tu le gères toi-même, à vie. Équipe, carte, stocks, matos : tout est dans ses onglets.'],
   ['🧑‍💼', 'Tes directeurs', 'Tous tes autres restos ont un directeur. Un bon te fait gagner de l’argent, un mauvais fait des bêtises. On t’appelle seulement pour les grosses galères et les grosses dépenses. À partir de quatre restos, prends un directeur régional.'],
-  ['🔥', 'Journée en direct', 'Rapide, normale ou longue : tu choisis avant d’ouvrir. Prends un poste quand tu veux et règle les galères. Pas envie ? L’équipe la joue sans toi et tu lis le résumé. Une seule compte par mois.'],
   ['📦', 'Stocks', 'La prévision du mois dit de quoi tu vas manquer. Commande juste, ou laisse la commande type.'],
   ['🎨', 'Ta marque', 'Plus elle est connue, plus tes restos se remplissent. Dans l’onglet Restos, touche ta marque : logo, tenue, déco, mascotte, carte et prix.'],
   ['🎬', 'Tes pubs', 'Une par mois. Choisis trois plans, tes acteurs, un slogan et l’endroit où ça passe. Un ton clair, au bon endroit, c’est la clé. Certains plans vont très bien ensemble : à toi de trouver lesquels.'],
@@ -399,7 +398,7 @@ function render(keepModal) {
   if (!S.story) wake(); const tabs = (S.story ? sgNav() : navItems()).map(n => n[0]); if (!tabs.includes(S.tab)) S.tab = 'home'; if (S.rv && !unitById(S.rv)) S.rv = null; const vu = viewU();
   const sg = S.story, mk = mkIn(), body = (sg ? {home: sgHome, work: sgWork, team: tabTeam, cast: sgCast, plus: sgPlus} : {home: tabHome, work: tabWork, team: tabTeam, empire: tabEmpire, vie: tabVie, gris: tabGris, plus: tabPlus})[S.tab]();
   app.innerHTML = `<div class="scroller">${sg ? sgHeader() : vu ? unitHeader(vu) : mk ? mkHeader() : headerHtml() + pillsHtml()}<main class="wrap">${body}</main></div>` + (sg ? sgDock() : dockHtml());
-  typo(app); tapFix(app); lvAttach(); mkAttach();
+  typo(app); tapFix(app); mkAttach();
   scroller().scrollTop = y;
   if (!keepModal) showModal();
 }
@@ -416,19 +415,17 @@ function wake() {
   if (S.co && !S.story && !S.co.dv) dirsInit();
   if (!S.flags.maj7 && S.flags.maj6 && !S.story && !Q.length && S.co && S.co.units.length && !JAILED()) { S.flags.maj7 = 1; if (S.t > 0) Q.push(maj7Modal()); }
   if (!S.flags.maj8 && S.flags.maj6 && !S.story && !Q.length && (S.flags.maj7 || !(S.co && S.co.units.length)) && !JAILED()) { S.flags.maj8 = 1; if (S.t > 0) Q.push(maj8Modal()); }
-  if (!S.flags.maj6 && !S.story && !Q.length && (S.job || (S.co && S.co.units.some(u => !(u.build > 0) && !(u.closed > 0)))) && !JAILED()) { S.flags.maj6 = 1; if (S.t > 0) Q.push(maj6Modal()); }
+  if (!S.flags.maj6 && !S.story && !Q.length && !JAILED()) S.flags.maj6 = 1;
+  if (!S.flags.maj9 && !Q.length) { S.flags.maj9 = 1; if (S.t > 0) Q.push(maj9Modal()); }
 }
-const maj6Modal = () => {
-  const u = S.co && S.co.units.find(x => !(x.build > 0) && !(x.closed > 0)); let im = ''; try { im = lvSnap(u); } catch (e) { im = ''; }
-  return {e: '👨‍🍳', cat: 'sys', title: 'Ta cuisine est vivante', text: `${im ? `<img class="lvsn" src="${im}" alt="Ton resto en plein service">` : ''}<ul class="mjl"><li><i>👀</i><span><b>Ton resto tourne en vrai</b>Les clients font la queue, ton équipe cuisine, et tes vrais burgers sortent.</span></li><li><i>🔥</i><span><b>Une journée en direct</b>De 11 h à 23 h. Prends un poste quand tu veux. Et surveille les rats.</span></li><li><i>🛠️</i><span><b>Placer tes machines</b>${u ? 'Moins ton équipe marche, plus tu sers de monde.' : 'Dès que tu auras ton propre resto.'}</span></li><li><i>🫶</i><span><b>9 nouveaux habitués</b>Et 28 événements, dont pas mal de galères.</span></li></ul>`, choices: [{l: '👀 Aller voir', f: () => { if (u) openUnit(u.id); else S.tab = 'work'; render(); toTop(); return null; }}, {l: 'Plus tard'}]};
-};
+const maj9Modal = () => ({e: '🧹', cat: 'sys', title: 'La cuisine animée, c’est fini', text: '<p>Plus de journée à jouer, plus de machines à placer. Tu diriges, ton équipe cuisine.</p><p class="mut sm">Tes restos, ton équipe et ton argent ne bougent pas.</p>', choices: [{l: 'Enfin'}]});
 const maj5Modal = () => ({e: '📖', cat: 'sys', title: 'Le mode histoire est là', text: `<div class="sgban">${sgBan(['snack'])}<div><small>Cinq chapitres, plusieurs fins</small><h2>La Sauce du daron</h2></div></div><p>Ton père s’effondre en plein service. Son snack croule sous les dettes. Et sa recette, elle, vaut de l’or.</p><p class="mut sm">L’histoire a sa propre sauvegarde. Ta partie en cours ne bouge pas.</p>`, choices: [{l: '📖 Commencer l’histoire', f: () => { H.sgnew(); return null; }}, {l: 'Plus tard', s: 'Elle t’attend dans l’onglet Plus et sur l’écran titre'}]});
 const maj4Modal = () => ({e: '🗺️', cat: 'sys', title: 'La carte est là', text: '<p>Dans l’onglet Empire, tu as maintenant une vraie carte. Tes restos sont des points, et chaque ville prend la couleur de celui qui la tient.</p><ul class="maj"><li><b>Touche une ville</b> pour voir qui domine, ce qu’il te manque, et ouvrir un resto directement dedans.</li><li><b>Une ville à toi</b> remplit mieux tes restos : +5 % de clients.</li><li><b>Tes rivaux contre-attaquent</b> : à toi de riposter.</li></ul>', choices: [{l: '🗺️ Voir la carte', f: () => { S.tab = 'empire'; S.rv = null; toTop(); return null; }}, {l: 'Plus tard'}]});
 function majModal() {
   const u = S.co && S.co.units.find(x => !(x.build > 0)), ch = [];
   if (u) ch.push({l: '🍔 Entrer dans mon resto', s: unitName(u), f: () => { openUnit(u.id); return null; }});
-  if (S.job) ch.push({l: '🔥 Voir mon taf', s: 'Ton poste, tes collègues et le service à jouer', f: () => { S.tab = 'work'; return null; }});
-  return {e: '🎁', cat: 'sys', title: 'Grosse mise à jour', text: '<p>Ta partie continue, rien n’est perdu. Ce qui change :</p><ul class="maj"><li><b>Plus d’heures à compter</b> : agis autant que tu veux, dans la limite d’une ou deux fois par mois.</li><li><b>Des équipes vivantes</b> : caractères, humeurs, souvenirs, histoires, groupe de discussion, clans et rumeurs.</li><li><b>Tes restos de l’intérieur</b> : touche les gens, le matos et les taches, invente tes recettes, gère les stocks, les habitués, les soirées, le quartier et le concurrent d’en face.</li><li><b>Le service en direct</b> : une minute de rush à jouer au doigt.</li></ul>', choices: ch.concat([{l: 'On verra ça après'}])};
+  if (S.job) ch.push({l: '🔥 Voir mon taf', s: 'Ton poste et tes collègues', f: () => { S.tab = 'work'; return null; }});
+  return {e: '🎁', cat: 'sys', title: 'Grosse mise à jour', text: '<p>Ta partie continue, rien n’est perdu. Ce qui change :</p><ul class="maj"><li><b>Plus d’heures à compter</b> : agis autant que tu veux, dans la limite d’une ou deux fois par mois.</li><li><b>Des équipes vivantes</b> : caractères, humeurs, souvenirs, histoires, groupe de discussion, clans et rumeurs.</li><li><b>Tes restos de l’intérieur</b> : touche les gens, le matos et les taches, invente tes recettes, gère les stocks, les habitués, les soirées, le quartier et le concurrent d’en face.</li></ul>', choices: ch.concat([{l: 'On verra ça après'}])};
 }
 function showModal() {
   const el = $('#modal'), m = Q[0];

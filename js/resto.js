@@ -42,7 +42,7 @@ function unitMods(u) {
   if (u.focus && u.mgr) { if (u.focus === 'clean') m.clean += 4; if (u.focus === 'ca') { m.dem *= 1.02; m.mor -= 3; } if (u.focus === 'team') m.mor += 5; }
   const R = u.rs; if (!R) return m; const L = k => R.eq[k] || 0, B = k => R.brk[k];
   m.cap *= 1 + 0.04 * (L('grill') - 1) - (B('grill') ? 0.12 : 0); m.cap *= 1 + 0.03 * (L('frite') - 1) - (B('frite') ? 0.09 : 0); m.q += (L('frite') - 1) * 0.6 - (B('frite') ? 3 : 0);
-  m.food *= 1 - 0.013 * (L('froid') - 1) + (B('froid') ? 0.05 : 0); m.tick *= 1 + 0.016 * (L('caisse') - 1); if (B('caisse')) m.cap *= 0.92; if (R.flu != null) m.cap *= 1 + (R.flu - 60) * 0.0022;
+  m.food *= 1 - 0.013 * (L('froid') - 1) + (B('froid') ? 0.05 : 0); m.tick *= 1 + 0.016 * (L('caisse') - 1); if (B('caisse')) m.cap *= 0.92; if (R.flu > 60) m.cap *= 1 + (R.flu - 60) * 0.0022;
   if (L('tables')) m.dem *= 1 + 0.03 * (L('tables') - 1); if (L('wc')) { m.T += 0.007 * (L('wc') - 1); m.clean += 1.2 * (L('wc') - 1); }
   m.dem *= 1 + 0.02 * L('deco') + 0.01 * L('ecran') + 0.03 * L('jeux') + (S.m >= 3 && S.m <= 8 ? 0.04 * L('terrasse') : 0); m.T += 0.008 * L('deco'); if (L('glace')) m.tick *= B('glace') ? 0.99 : 1.026; if (L('son')) m.mor += 1.5;
   if (R.face && !(R.face.pact > S.t)) m.dem *= 1 - clamp((R.face.pow - 42) / 100 * 0.11, -0.04, 0.06);
@@ -63,8 +63,6 @@ function restoPre(u) {
   // soirée du mois
   if (R.promo && PROMOS[R.promo]) { const P = PROMOS[R.promo], c = Math.round(P.c * Math.max(1, sc(u) * 2.2) * S.eco.infl), n = R.prf[R.promo] || 0, bon = P.b(u), v = (P.d + bon) * Math.pow(0.78, n) * rnd(0.55, 1.1), good = chance(clamp(0.74 + bon * 2, 0.3, 0.94)), T = teamOf(u), p = T.length ? pick(T) : null; S.co.cash -= c; mm.dem *= 1 + (good ? v : v * 0.2 - 0.005); if (good) { R.pok = (R.pok || 0) + 1; mm.T += 0.006; for (const x of T) if (x.v2) x.mood = clamp(x.mood + 2); } R.prf[R.promo] = n + 1.6; R.promo = null; rep.push([P.e, P.n + ' : ' + G(p || {g: 'h', n: 'Quelqu’un'}, pick(good ? P.ok : P.ko)) + ' (' + fmt(-c) + ')', good ? 1 : -1]); }
   for (const k in R.prf) R.prf[k] = Math.max(0, R.prf[k] - 0.6);
-  // service joué en direct
-  if (R.srv && R.srv.t === S.t - 1) { const s = R.srv.s; mm.dem *= 1 + (s - 50) / 50 * 0.06; mm.T += (s - 50) / 50 * 0.03; mm.mor += (s - 50) / 50 * 5; rep.push(['🔥', 'Ton service en direct (' + s + '/100) ' + (s >= 60 ? 'a marqué les esprits.' : s >= 40 ? 'n’a rien changé.' : 'a refroidi des clients.'), s >= 60 ? 1 : s >= 40 ? 0 : -1]); }
   R.mm = mm; R.rep = rep;
 }
 // ---------- Juste après ----------

@@ -1,5 +1,5 @@
 'use strict';
-// ===================== LE SERVICE EN DIRECT : une minute de rush, au doigt =====================
+// ===================== LES MINI-JEUX DU MODE HISTOIRE =====================
 let GM = null;
 const gid = i => document.getElementById(i);
 const GEASE = () => 0.86 + clamp(GM.sk || 45) / 100 * 0.42;    // meilleur au poste = plus de marge
@@ -15,11 +15,6 @@ const GH = {
 const GSAY = [[95, 'LÉGENDAIRE', 'On racontera ce service à tes petits-enfants.'], [82, 'Monstrueux !', 'La cuisine a applaudi. Même la friteuse.'], [66, 'Très bon service', 'Deux clients ont dit « merci ». En se levant.'], [48, 'Ça passe', 'Personne n’est mort. C’est déjà ça.'], [30, 'Aïe', 'Un client a fini sa commande dans le resto d’en face.'], [0, 'Catastrophe', 'Un silence. Puis quelqu’un a rendu son tablier. C’était le tien.']];
 
 // ---------- Ouverture, écrans, boucle ----------
-let svcOpen = (k, o) => dyOpen(k, o);
-function svcOld(k, kind) {
-  if (JAILED()) return toast('Impossible depuis ta cellule'); const u = k === 'job' || k === 'lead' ? null : unitById(k); if (u && u.closed > 0) return toast('Le resto est fermé');
-  GM = {k, u, kind: kind || (k === 'job' ? S.job.post : 'grill'), st: 'intro', free: 1}; const el = gid('game'); el.hidden = false; document.body.classList.add('lock'); gIntro();
-}
 // un mini-jeu lancé par l'histoire : le score revient à la scène
 function stGame(kind, o, cb) { GM = {k: 'st', u: o && o.u ? sgU() : null, kind, st: 'intro', o: o || {}, cb, fin: 0, tries: 0}; const el = gid('game'); el.hidden = false; document.body.classList.add('lock'); gIntro(); }
 function gClose() { const el = gid('game'); if (GM && GM.raf) cancelAnimationFrame(GM.raf); if (GM && GM.k === 'st') { const cb = GM.cb, v = GM.fin; GM = null; sonStop(); el.hidden = true; el.innerHTML = ''; if (cb) cb(v); return; } GM = null; sonStop(); el.hidden = true; el.innerHTML = ''; if (!Q.length) document.body.classList.remove('lock'); save(); render(); flushNotes(); }
@@ -45,27 +40,8 @@ function gPop(t, el, c) { const st = gid('gst'); if (!st || !el || !el.getBoundi
 function gShake(el) { if (!el) return; el.classList.remove('shk'); void el.offsetWidth; el.classList.add('shk'); }
 function gEnd() {
   const s = gScore(); GM.st = 'end'; sonStop(); if (S.story) S.story.sugar = 0;
-  if (GM.k === 'st') { const th = GM.o.th || 50, win = s >= th, T0 = (GH[GM.kind].say || GSAY).find(x => s >= x[0]); GM.fin = Math.max(GM.fin, s); sfx(win ? 'win' : 'lose'); gid('game').innerHTML = `<div class="gs"><div class="mid"><h2>${esc(T0[1])}</h2><div class="ring" style="--p:${s}%"><b>${s}</b><small>sur 100</small></div><p>${esc(stG(T0[2]))}</p><button class="bigb" data-g="close">Continuer</button>${!win && !GM.tries ? '<button class="bigb s" data-g="again">Deuxième chance</button>' : ''}</div></div>`; typo(gid('game')); return; } const T = GSAY.find(x => s >= x[0]), kind = GM.kind, r = GM.free ? svcFree(s, kind) : svcApply(GM.k, s, kind, GM.g), rec = r.rec; sfx(rec ? 'rec' : s >= 48 ? 'win' : 'lose');
-  gid('game').innerHTML = `<div class="gs"><div class="mid"><h2>${T[1]}</h2><div class="ring" style="--p:${s}%"><b>${s}</b><small>sur 100</small></div><p>${T[2]}</p>${rec ? '<p style="color:#ffbe2e"><b>🏅 Nouveau record !</b></p>' : ''}${r.c.length ? chips(r.c).replace('class="chips"', 'class="chips c"') : ''}<p style="opacity:.8;font-size:14px">${r.t}</p><button class="bigb" data-g="close">Continuer</button><button class="bigb s" data-g="again">Rejouer</button></div></div>`;
+  if (GM.k === 'st') { const th = GM.o.th || 50, win = s >= th, T0 = (GH[GM.kind].say || GSAY).find(x => s >= x[0]); GM.fin = Math.max(GM.fin, s); sfx(win ? 'win' : 'lose'); gid('game').innerHTML = `<div class="gs"><div class="mid"><h2>${esc(T0[1])}</h2><div class="ring" style="--p:${s}%"><b>${s}</b><small>sur 100</small></div><p>${esc(stG(T0[2]))}</p><button class="bigb" data-g="close">Continuer</button>${!win && !GM.tries ? '<button class="bigb s" data-g="again">Deuxième chance</button>' : ''}</div></div>`; typo(gid('game')); return; }
 }
-function svcFree(s, kind) { S.recs = S.recs || {}; const k = 'ch_' + kind, o = S.recs[k] || 0, rec = s > o && o > 0; if (s > o) S.recs[k] = s; return {c: [], rec, t: 'Défi chrono : ton record à ce poste est de ' + Math.max(o, s) + '.'}; }
-// ---------- Ce que ça change dans la partie (une seule fois par mois et par lieu) ----------
-function svcApply(k, s, kind, g) {
-  const c = [], d = s - 50; S.recs = S.recs || {}; let rec = false; S.flags.svc = (S.flags.svc || 0) + 1; if (s >= 90) ach('coupdefeu'); if (S.flags.svc >= 25) ach('acharne');
-  if (k === 'job' || k === 'lead') {
-    const j = S.job, key = k === 'lead' ? 'boss' : kind || j.post; if (s > (S.recs[key] || 0)) { rec = (S.recs[key] || 0) > 0; S.recs[key] = s; }
-    if (j.srv) return {c, rec, t: 'Le service de ce mois-ci était déjà compté : celui-là, c’était pour la gloire.'};
-    j.srv = {s, t: S.t}; const o = {perf: Math.round(d / 6), boss: Math.round(d / 18), pop: Math.round(d / 14), stress: 2}; if (s >= 45) o.skill = 1; if (['caisse', 'salle', 'drive'].includes(key)) o.cash = Math.round(s * 0.45); c.push(...E(null, o));
-    if (k === 'lead') for (const p of jobTeam()) { p.mood = clamp((p.mood || 50) + d / 9); if (j.lead) for (const q in j.lead.posts) if (j.lead.posts[q] === p.id) p.sk[q] = clamp(p.sk[q] + 1, 5, 99); } else { const v = Math.round(s / 28); if (v) { jsk()[key] = clamp(jsk()[key] + v, 0, 99); c.push(POSTS[key].e + ' +' + v); } }
-    return {c, rec, t: s >= 50 ? 'Le manager a tout vu. Ça compte sur ta perf et pour l’employé du mois.' : 'Le manager a tout vu. Malheureusement.'};
-  }
-  const u = unitById(k); if (!u) return {c, rec, t: ''}; const R = rs(u); R.best3 = Math.max(R.best3 || 0, s); if (s > (R.rec.srv || 0)) { rec = (R.rec.srv || 0) > 0; R.rec.srv = s; }
-  if (R.srv && R.srv.t === S.t) return {c, rec, t: 'Le service de ce mois-ci était déjà compté : celui-là, c’était pour la gloire.'};
-  R.srv = {s, t: S.t}; mapDuel(u, s); for (const p of teamOf(u)) if (p.v2 && !(p.off > 0)) { p.mood = clamp(p.mood + d / 9); p.rel = clamp((p.rel || 50) + (d > 0 ? 1.5 : 0)); for (const q in u.posts || {}) if (u.posts[q] === p.id) p.sk[q] = clamp(p.sk[q] + 1, 5, 99); }
-  c.push(...E(null, {skill: s >= 45 ? 1 : 0, stress: 2})); c.push('🚶 ' + (d >= 0 ? '+' : '−') + NF1.format(Math.abs(d / 50 * 6)) + ' % clients'); if (Math.abs(d) >= 9) c.push('😊 équipe ' + (d > 0 ? '+' : '−') + Math.abs(Math.round(d / 9)));
-  return {c, rec, t: 'Ça comptera sur les clients, la note et le moral du mois.'};
-}
-
 // ---------- 1. Le grill ----------
 const lerpC = (a, b, t) => { const h = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), p = h(a), q = h(b), k = clamp(t, 0, 1); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * k)).join(',')})`; };
 function gGrill(st) {
