@@ -54,7 +54,7 @@ function campDo(k) {
 }
 function leadHtml() {
   leadInit(); const j = S.job, b = leadBoard(), F = avg(b.map(x => x.v)), T = jobTeam();
-  return card('🎽 Ta zone', postsHtml(b, 'job', RIVALS[j.ch].cc) + `<p class="mut sm">Tu diriges ${T.length} personnes. Place-les bien et garde-les de bonne humeur : leur niveau compte sur ta perf.</p><div class="kpis">${kpi('Niveau de l’équipe', Math.round(F) + '/100', F >= 55 ? 'good' : '')}${kpi('Le mois dernier', j.lead.sc != null ? j.lead.sc + '/100' : '—')}</div>`) + (JAILED() ? '' : `<div class="acts">${uchBtn2('meet', 'job', '📣', 'Réunion d’équipe', 'Chacun réagit selon son caractère', S.used.mtjob ? 'Déjà faite ce mois-ci' : false)}</div><button class="rushb" data-a="srv" data-k="lead"><i>📣</i><span><b>Diriger le rush</b><small>Une minute à la tête de l’équipe, au lieu de tenir un poste</small></span></button>`);
+  return card('🎽 Ta zone', postsHtml(b, 'job', RIVALS[j.ch].cc) + `<p class="mut sm">Tu diriges ${T.length} personnes. Place-les bien et garde-les de bonne humeur : leur niveau compte sur ta perf.</p><div class="kpis">${kpi('Niveau de l’équipe', Math.round(F) + '/100', F >= 55 ? 'good' : '')}${kpi('Le mois dernier', j.lead.sc != null ? j.lead.sc + '/100' : '—')}</div>`) + (JAILED() ? '' : `<div class="acts">${uchBtn2('meet', 'job', '📣', 'Réunion d’équipe', 'Chacun réagit selon son caractère', S.used.mtjob ? 'Déjà faite ce mois-ci' : false)}</div>`);
 }
 // ---------- L'onglet ----------
 function tabTeam() {
