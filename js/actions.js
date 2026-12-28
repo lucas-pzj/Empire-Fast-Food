@@ -32,7 +32,7 @@ act('aider', {l: 'Aider les collègues', d: 'Réputation +, ambiance +', ok: isJ
 act('elearn', {l: 'Formation interne', d: 'Modules e-learning de l’enseigne', ok: isJob, f: () => ok('Tu connais les procédures par cœur.', {skill: 4, stress: 1})});
 act('raise', {l: 'Demander une augmentation', d: 'Selon ta perf et ton boss', max: 1, ok: () => { if (!S.job) return 'Tu n’as pas de job'; if (S.t - (S.job.ask || -99) < 6) return 'Attends au moins 6 mois entre deux demandes'; return true; },
   f: () => { S.job.ask = S.t; if (chance(0.25 + (S.perf - 55) / 100 + (S.job.rel - 50) / 200)) { S.job.raise = (S.job.raise || 0) + 0.05; return ok('Accordé : +5 % !', {happy: 5}); } return ok('Refusé. « La conjoncture, tu comprends… »', {rel: -4}); }});
-act('askpromo', {l: 'Monter en grade', d: 'Coups d’éclat, piston et épreuve', max: 99, menu: true, ok: isJob, f: () => MONTS.m.fiche()});
+act('askpromo', {l: 'Monter en grade', d: 'Ta barre de mérite, ton rival, le piston', max: 99, menu: true, ok: isJob, f: () => MONTS.m.fiche()});
 act('postuler', {l: 'Postuler ailleurs', d: 'Voir les offres des autres enseignes', max: 1, ok: () => S.crime.record > 1 ? 'Ton casier fait peur aux recruteurs' : true, f: () => jobOffersModal()});
 act('chercher', {l: 'Chercher un taf dans le fast-food', d: 'Les enseignes recrutent toute l’année', max: 3, ok: () => S.job ? 'Tu as déjà un job' : S.co && S.co.units.length ? 'Tu es déjà patron' : true, f: () => jobOffersModal()});
 act('demission', {l: 'Démissionner', d: 'Rendre ton tablier', menu: true, max: 99, ok: isJob, f: () => ({e: '🚪', cat: 'job', title: 'Démissionner ?', text: `Tu quittes ton poste de ${rankName(S.job.ch, S.job.rank)} chez ${esc(rr(S.job.ch))}. Plus de salaire à partir du mois prochain.`,
