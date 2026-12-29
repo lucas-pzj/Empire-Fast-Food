@@ -112,9 +112,9 @@ function peopleMonth() {
 // ce qui t'attend quelque part (pastilles)
 function teamBadge() {
   let n = 0; if (JAILED()) return 0;
-  if (S.job) { n += chatUnread('job') + jobTeam().filter(p => storyDue(p) || bdayDue(p)).length + (S.job.iss && !S.job.iss.r ? 1 : 0); }
+  if (S.job) { n += chatUnread('job') + jobTeam().filter(p => storyDue(p) || bdayDue(p)).length; }
   if (S.co) for (const u of S.co.units) if (u.live && S.t - (u.seen || -9) <= 2) n += chatUnread(u.id) + teamOf(u).filter(p => storyDue(p) || bdayDue(p)).length;
-  return n + contacts().filter(p => storyDue(p) && relOf(p) >= 60).length;
+  return n;
 }
 // ---------- Nouvelles situations surprises avec tes gens ----------
 const TV = (id, w, cd, c, m) => EVENTS.push({id, w, cd, c, m: () => { const x = m(); if (!x) return null; x.cat = x.cat || 'team'; return x; }});

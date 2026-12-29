@@ -24,28 +24,13 @@ const PLANS = {equi: ['⚖️ Équitable', 'Tout le monde tourne. L’humeur mon
 function unitTeamHtml(u) {
   ensureTeam(u); const T = teamOf(u), b = unitBoard(u), m = teamMods(u), cc = unitBrand(u).cc, n = chatUnread(u.id);
   return card('🎽 Qui fait quoi', postsHtml(b, u.id, cc) + `<p class="mut sm">Touche un poste pour changer. Équipe à <b>${Math.round(m.F)}/100</b> : capacité ${m.cap >= 1 ? '+' : '−'}${NF1.format(Math.abs(m.cap - 1) * 100)} %.</p><h4>🗓️ Le planning</h4>${`<div class="seg">${Object.keys(PLANS).map(k => `<button data-a="plan" data-k="${k}" data-u="${u.id}" class="${(u.plan || 'equi') === k ? 'on' : ''}">${PLANS[k][0]}</button>`).join('')}</div>`}<p class="mut sm">${PLANS[u.plan || 'equi'][1]}</p>`) +
-    card('👥 L’équipe (' + T.length + '/' + headsMax(u) + ')', team2(T) + `<div class="acts top">${uchBtnK('cvs', u.id, '🧾', 'Voir les CV', T.length >= headsMax(u) ? 'Équipe au complet, mais tu peux regarder' : 'Trois candidats ce mois-ci')}${S.tab === 'work' ? uchBtnK('tchat', u.id, '💬', 'Le groupe de l’équipe', n ? n + ' message' + (n > 1 ? 's' : '') + ' en attente' : 'Tout est calme') : ''}</div>`) +
+    card('👥 L’équipe (' + T.length + '/' + headsMax(u) + ')', team2(T) + `<div class="acts top">${uchBtnK('cvs', u.id, '🧾', 'Voir les CV', T.length >= headsMax(u) ? 'Équipe au complet, mais tu peux regarder' : 'Trois candidats ce mois-ci')}</div>`) +
     bondsHtml(T.filter(p => !(p.off > 0)), u.id) + card('🤝 Animer l’équipe', `<div class="acts" style="margin-top:0">${uchBtn2('meet', u.id, '📣', 'Réunion d’équipe', 'Chacun réagit selon son caractère', S.used['mt' + u.id] ? 'Déjà faite ce mois-ci' : false)}${uchBtn2('eom', u.id, '🏅', 'Élire l’employé du mois', u.rs && u.rs.eom && PP(u.rs.eom.id) ? 'Le dernier : ' + first(PP(u.rs.eom.id)) : 'Sa photo finit sur le frigo', S.used['em' + u.id] ? 'Déjà élu ce mois-ci' : false)}</div>`) +
     card('❤️ À la tête du resto', `<p>C’est <b>toi</b>. Ton premier resto, tu le gères à vie, au milieu de l’équipe.</p>${mgd().length ? '<p class="mut sm">Les meilleurs d’ici peuvent devenir directeurs de tes autres restos.</p>' : ''}`) +
     card('💶 Conditions de travail', usetTeam(u));
 }
 const uchBtnK = (a, id, e, l, s) => `<button class="act" data-a="${a}" data-id="${id}"><span class="t"><b>${e} ${esc(l)}</b><small>${esc(s || '')}</small></span><span class="go">›</span></button>`;
 const uchBtn2 = (a, id, e, l, s, why) => `<button class="act" data-a="${a}" data-id="${id}" ${why ? 'disabled' : ''}><span class="t"><b>${e} ${esc(l)}</b><small>${esc(s || '')}</small>${why ? `<small class="why">${esc(why)}</small>` : ''}</span><span class="go">›</span></button>`;
-// ---------- Le carnet ----------
-const rowP = (p, sub) => { vivify(p); const due = storyDue(p) && relOf(p) >= 60; return `<button class="ucard" data-a="pp" data-id="${p.id}"><span class="ic fc">${face(p, 46, uniform(p))}</span><span class="t"><b>${esc(p.n)}${due ? ' <em class="bdg">!</em>' : ''}</b><small>${esc(sub)}</small><small>${relW(relOf(p))} · ${esc(moodW(p))}</small></span><span class="v"><b style="color:${barC(relOf(p))}">${Math.round(relOf(p))}</b><small>relation</small></span></button>`; };
-function bookHtml() {
-  const C = contacts(), bf = PP(S.bff), riv = C.filter(p => p.riv), am = C.filter(p => !p.riv && p !== bf && relOf(p) >= 45).sort((a, b) => relOf(b) - relOf(a)), fro = C.filter(p => !p.riv && p !== bf && relOf(p) < 45), sub = p => cap1(p.met || 'contact');
-  if (!C.length && !bf) return card('📒 Ton carnet', '<p class="mut">Vide pour l’instant. Les collègues dont tu es proche y restent quand vos chemins se séparent : ils peuvent te suivre dans ta boîte, devenir tes potes… ou ouvrir en face de chez toi.</p>');
-  return (bf ? card('🫶 ' + (bf.g === 'f' ? 'Ta meilleure pote' : 'Ton meilleur pote'), rowP(bf, sub(bf))) : '') + (am.length ? card('📒 Tes contacts', am.map(p => rowP(p, sub(p))).join('')) : '') + (riv.length ? card('🥊 Tes rivaux', riv.map(p => rowP(p, 'Resto en face du tien')).join('')) : '') + (fro.length ? card('🧊 En froid', fro.map(p => rowP(p, sub(p))).join('')) : '');
-}
-// ---------- Salarié : coulisses ----------
-function backHtml() {
-  const j = S.job, r = j.rum, i = j.iss, eom = j.eomL === 'me' ? 'Toi ! 🎉' : PP(j.eomL) ? first(PP(j.eomL)) : 'Pas encore élu', rp = r && PP(r.p), us = S.used.camp;
-  return (r && rp ? card('🤫 La rumeur du mois', `<div class="rum"><div class="narr">${face(rp, 46, uniform(rp))}<p>« ${Gh(rp, RUMS[r.i], PP(r.q))} »</p></div>${r.r ? `<p class="mut">${esc(r.r)}</p>` : `<div class="a">${['📣 La répandre', '🛑 La démentir', '👂 Aller lui en parler', '🙄 L’ignorer'].map((t, k) => `<button data-a="rum" data-i="${k}">${t}</button>`).join('')}</div>`}</div>`) : '') +
-    (i ? card('🔥 Le sujet qui fâche', `<div class="dec ${i.r ? 'done' : ''}"><p>${esc(ISSUES[i.k][0])}</p>${i.r ? `<div class="deca"><b>${esc(i.r)}</b>${`<div class="chips">${(i.c || []).map(x => `<span>${esc(x)}</span>`).join('')}</div>`}</div>` : `<div class="deco">${ISSUES[i.k][1].map((o, k) => `<button data-a="iss" data-i="${k}"><b>${esc(o[0])}</b></button>`).join('')}</div>`}</div>`) : '') +
-    card('🗣️ Les clans', gaugeRow('⭐ Ta popularité', j.pop) + Object.keys(CLANS).map(k => `<div style="margin-top:8px">${gaugeRow(CLANS[k].e + ' ' + CLANS[k].n.replace('Le Clan du Manager', 'Clan du manager'), j.clan[k])}<p class="mut sm" style="margin:0">${CLANS[k].d}. ${jobTeam().filter(p => clanOf(p) === k).map(first).map(esc).join(', ') || 'Personne en ce moment'}.</p></div>`).join('')) +
-    card('🏅 Employé du mois', `<p>Le mois dernier : <b>${esc(eom)}</b>${j.eom ? ` · tu l’as été ${j.eom} fois` : ''}</p><p class="mut sm">Compte : ta perf, le manager et ta popularité.</p>${j.camp ? '<p class="good sm">Ta campagne est lancée.</p>' : ''}<div class="seg">${[['cro', '🥐 Croissants (25 €)'], ['plo', '🧽 Prendre la plonge'], ['aff', '🪧 Affiche « Votez moi »']].map(([k, l]) => `<button data-a="camp" data-k="${k}" ${us ? 'disabled' : ''}>${l}</button>`).join('')}</div>`);
-}
 function campDo(k) {
   const j = S.job; if (!j || S.used.camp) return null; if (k === 'cro' && S.cash < 25) return 'Il te faut 25 €'; S.used.camp = 1;
   if (k === 'cro') { E(null, {cash: -25, pop: 5}); j.camp = 7; for (const p of jobTeam()) p.mood = clamp(p.mood + 4); return '🥐 Partis en quatre minutes. Il reste une miette. On se bat pour elle.'; }
@@ -58,21 +43,19 @@ function leadHtml() {
 }
 // ---------- L'onglet ----------
 function tabTeam() {
-  const J = !!S.job, C = !!(S.co && S.co.units.length), nBook = contacts().filter(p => storyDue(p) && relOf(p) >= 60).length;
-  if (!J && !C) return card('👥 Équipe', '<p class="mut">Pas encore d’équipe. Trouve un job ou ouvre ton premier point de vente.</p>') + bookHtml();
+  const J = !!S.job, C = !!(S.co && S.co.units.length);
+  if (!J && !C) return card('👥 Équipe', '<p class="mut">Pas encore d’équipe. Trouve un job ou ouvre ton premier point de vente.</p>');
   if (J) {
-    jobInit(); const j = S.job, T = jobTeam(), b = PP(j.boss), lead = j.rank >= 3 && j.rank <= 6, tabs = [['gens', '👥', 'Collègues', T.filter(storyDue).length + (b && storyDue(b) ? 1 : 0)], ['chat', '💬', 'Groupe', chatUnread('job')], ['cou', '🤫', 'Coulisses', j.iss && !j.iss.r ? 1 : 0]].concat(lead ? [['lead', '📣', 'Diriger', 0]] : [], S.story ? [] : [['book', '📒', 'Carnet', nBook]]); if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
-    return subTabs('tsub', tabs, TSUB, lead ? '' : S.story ? 'n3' : 'n4') + (TSUB === 'chat' ? `<div style="margin-top:12px">${chatHtml('job')}</div>` : TSUB === 'cou' ? backHtml() : TSUB === 'lead' ? leadHtml() : TSUB === 'book' ? bookHtml() :
+    jobInit(); const j = S.job, T = jobTeam(), b = PP(j.boss), lead = j.rank >= 3 && j.rank <= 6, tabs = [['gens', '👥', 'Collègues', T.filter(storyDue).length + (b && storyDue(b) ? 1 : 0)]].concat(lead ? [['lead', '📣', 'Diriger', 0]] : []); if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
+    return (lead ? subTabs('tsub', tabs, TSUB, 'n2') : '') + (TSUB === 'lead' ? leadHtml() :
       card('👥 Tes collègues', '<p class="lbl">Touche quelqu’un pour lui parler.</p>' + team2(T) + acts(['aider'])) + (b ? card('🧑‍💼 Ton manager', team2([b]) + acts(['lecher'])) : '') + bondsHtml(T, 'job'));
   }
   const U = S.co.units; let u = homeU(); if (u && u.build > 0) u = null; if (u) S.tu = u.id; const M = managers(), Zn = zonL();
-  const tabs = [['gens', '👥', 'Équipe', u && lively(u) ? teamOf(u).filter(storyDue).length : 0], ['chat', '💬', 'Groupe', u && lively(u) ? chatUnread(u.id) : 0], ['dir', '🧑‍💼', 'Directeurs', 0], ['book', '📒', 'Carnet', nBook]]; if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
-  let h = subTabs('tsub', tabs, TSUB, 'n4'); const needU = TSUB === 'gens' || TSUB === 'chat';
+  const tabs = [['gens', '👥', 'Équipe', u && lively(u) ? teamOf(u).filter(storyDue).length : 0], ['dir', '🧑‍💼', 'Directeurs', 0]]; if (!tabs.some(t => t[0] === TSUB)) TSUB = 'gens';
+  let h = subTabs('tsub', tabs, TSUB, 'n2'); const needU = TSUB === 'gens';
   if (needU && !u) return h + card('👥 Équipe', '<p class="mut">Ton resto est encore en travaux : l’équipe arrive à l’ouverture.</p>');
   if (needU) visit(u);
   if (TSUB === 'gens') h += unitTeamHtml(u);
-  else if (TSUB === 'chat') h += `<div style="margin-top:12px">${chatHtml(u.id)}</div>`;
-  else if (TSUB === 'book') h += bookHtml();
   else { const crew = sum(U, x => x.crew), mor = avg(U.map(x => x.morale)), cost = sum(U, x => (x.last && x.last.staff) || 0);
     h += card('👥 Tous tes restos', `<div class="kpis">${kpi('Équipiers', nb(crew))}${kpi('Moral moyen', Math.round(mor), mor < 40 ? 'bad' : mor > 60 ? 'good' : '')}${kpi('Salaires du mois', fmt(cost))}${kpi('Directeurs', M.length)}</div>` + acts(['prime', 'soireeteam', 'mutuelle'])) +
       (Zn.length ? card('🧭 ' + (Zn.length > 1 ? 'Tes régionaux' : 'Ton bras droit'), `<div class="team">${Zn.map(z => tcard(z, zonN(z) + ' · niv. ' + Math.round(z.comp))).join('')}</div>`) : '') +
