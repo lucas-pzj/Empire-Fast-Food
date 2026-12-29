@@ -108,7 +108,7 @@ function companyValue() {
 function homeValue() { return S.homeOwned ? HOMES[S.home].buy * S.eco.infl : 0; }
 function luxValue() { return sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].p * 0.6 : 0) + CARS[S.car].p * 0.45; }
 function invValue() { return S.inv.livret + S.inv.etf + S.inv.crypto; }
-function netWorth() { return S.cash + Math.max(0, companyValue()) * (S.co ? S.co.own : 0) + homeValue() + luxValue() + invValue(); }
+function netWorth() { return S.cash + Math.max(0, companyValue()) * (S.co ? S.co.own : 0) + homeValue() + luxValue() + invValue() - bkDue(); }
 function loanCapacity() {
   const ebe12 = Math.max(0, avgEBE(12) * 12);
   const equity = S.co ? S.co.cash - debtTotal() : 0;   // la trésorerie empruntée ne compte pas

@@ -273,7 +273,7 @@ function livingCost() {
 }
 function personalMonth() {
   const cost = livingCost(); S.cash -= cost;
-  S.inv.livret *= 1.0025;
+  S.inv.livret *= 1 + bkB().liv / 12; bkMonth();
   S.inv.etf *= Math.exp(rnd(-0.055, 0.062) + 0.002);
   S.inv.crypto *= Math.exp(rnd(-0.27, 0.29));
   const H = HOMES[S.home];
